@@ -31,6 +31,7 @@ model LicenseTierConfig {
   maxEventsPerYear Int?       // null = unlimited
   maxUsers        Int?        // null = unlimited
   features        Json        // Feature flags as JSON
+  priceYearly     Float?      // Price in INR per year
   priceMonthly    Float?      // For future Stripe integration
   createdAt       DateTime    @default(now())
   updatedAt       DateTime    @updatedAt
