@@ -8,8 +8,8 @@ import SessionProvider from '@/components/SessionProvider'
 const inter = Inter({ subsets: ['latin'] })
 
 export const metadata: Metadata = {
-  title: 'VIGNANA GNANA VIKASA TRUST®',
-  description: 'Non profit oriented Group of dedicated professionals committed to serve the cause of creating awareness in Science, Yoga and other useful knowledge streams',
+  title: 'maitriSpace - Multi-Tenant NGO Platform',
+  description: 'maitriSpace is a comprehensive SaaS platform for NGOs to manage events, media, contributions, and more.',
 }
 
 export default function RootLayout({

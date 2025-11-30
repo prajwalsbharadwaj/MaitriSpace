@@ -1,18 +1,16 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { withTenantAPI, requireAuth, requireRole } from '@/lib/api-helpers'
 import { prisma } from '@/lib/db'
-import { getServerSession } from 'next-auth'
-import { authOptions } from '@/lib/auth'
 import type { ApiResponse } from '@/lib/types'
 
 /**
  * POST /api/registrations
- * Register a user to an event session
+ * Register a user to an event (tenant-aware)
  */
 export async function POST(request: NextRequest) {
-  try {
-    const session = await getServerSession(authOptions)
-
-    if (!session?.user) {
+  return withTenantAPI(request, async ({ organizationId, user }) => {
+    // Require authentication
+    if (!user) {
       return NextResponse.json<ApiResponse>(
         {
           success: false,
@@ -26,7 +24,7 @@ export async function POST(request: NextRequest) {
     const { userId, eventId } = body
 
     // Use session user ID if not provided
-    const targetUserId = userId || session.user.id
+    const targetUserId = userId || user.id
 
     // Validate input
     if (!targetUserId || !eventId) {
@@ -39,16 +37,37 @@ export async function POST(request: NextRequest) {
       )
     }
 
-    // Check if event exists
-    const event = await prisma.event.findUnique({
-      where: { id: eventId },
+    // Check if event exists and belongs to tenant
+    const event = await prisma.event.findFirst({
+      where: {
+        id: eventId,
+        organizationId, // CRITICAL: Tenant isolation
+      },
     })
 
     if (!event) {
       return NextResponse.json<ApiResponse>(
         {
           success: false,
-          error: 'Event not found',
+          error: 'Event not found or does not belong to your organization',
+        },
+        { status: 404 }
+      )
+    }
+
+    // Verify target user belongs to same organization
+    const targetUser = await prisma.user.findFirst({
+      where: {
+        id: targetUserId,
+        organizationId, // CRITICAL: Tenant isolation
+      },
+    })
+
+    if (!targetUser) {
+      return NextResponse.json<ApiResponse>(
+        {
+          success: false,
+          error: 'User not found or does not belong to your organization',
         },
         { status: 404 }
       )
@@ -59,6 +78,7 @@ export async function POST(request: NextRequest) {
       where: {
         userId: targetUserId,
         eventId,
+        organizationId, // CRITICAL: Tenant isolation
       },
     })
 
@@ -72,11 +92,12 @@ export async function POST(request: NextRequest) {
       )
     }
 
-    // Create registration
+    // Create registration with tenant isolation
     const registration = await prisma.registration.create({
       data: {
         userId: targetUserId,
         eventId,
+        organizationId, // CRITICAL: Tenant isolation
         status: 'PENDING',
       },
       include: {
@@ -97,32 +118,26 @@ export async function POST(request: NextRequest) {
       },
     })
 
-    return NextResponse.json<ApiResponse>({
-      success: true,
-      data: registration,
-      message: 'Registration created successfully',
-    })
-  } catch (error) {
-    console.error('Error creating registration:', error)
     return NextResponse.json<ApiResponse>(
       {
-        success: false,
-        error: 'Failed to create registration',
+        success: true,
+        data: registration,
+        message: 'Registration created successfully',
       },
-      { status: 500 }
+      { status: 201 }
     )
-  }
+  })
 }
 
 /**
  * GET /api/registrations
- * Get registrations (with optional filters)
+ * Get registrations for the tenant (with optional filters)
  */
 export async function GET(request: NextRequest) {
-  try {
-    const session = await getServerSession(authOptions)
-
-    if (!session?.user) {
+  return withTenantAPI(request, async ({ organizationId }) => {
+    // Require authentication
+    const auth = await requireAuth(request)
+    if (!auth) {
       return NextResponse.json<ApiResponse>(
         {
           success: false,
@@ -137,24 +152,40 @@ export async function GET(request: NextRequest) {
     const eventId = searchParams.get('eventId')
     const status = searchParams.get('status')
 
-    const where: any = {}
+    const where: any = {
+      organizationId, // CRITICAL: Tenant isolation
+    }
 
     // Regular users can only see their own registrations
-    const user = await prisma.user.findUnique({
-      where: { id: session.user.id },
-    })
-
-    if (user?.role !== 'ADMIN' && user?.role !== 'ORGANIZER') {
-      where.userId = session.user.id
+    if (auth.user.role !== 'ADMIN' && auth.user.role !== 'ORGANIZER' && auth.user.role !== 'OWNER') {
+      where.userId = auth.user.id
     } else {
       // Admins and Organizers can filter
       if (userId) {
-        where.userId = userId
+        // Verify target user belongs to same organization
+        const targetUser = await prisma.user.findFirst({
+          where: {
+            id: userId,
+            organizationId,
+          },
+        })
+        if (targetUser) {
+          where.userId = userId
+        }
       }
     }
 
     if (eventId) {
-      where.eventId = eventId
+      // Verify event belongs to same organization
+      const event = await prisma.event.findFirst({
+        where: {
+          id: eventId,
+          organizationId,
+        },
+      })
+      if (event) {
+        where.eventId = eventId
+      }
     }
 
     if (status) {
@@ -188,15 +219,5 @@ export async function GET(request: NextRequest) {
       success: true,
       data: registrations,
     })
-  } catch (error) {
-    console.error('Error fetching registrations:', error)
-    return NextResponse.json<ApiResponse>(
-      {
-        success: false,
-        error: 'Failed to fetch registrations',
-      },
-      { status: 500 }
-    )
-  }
+  })
 }
-

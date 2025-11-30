@@ -2,48 +2,57 @@ import Link from 'next/link'
 
 export default function Footer() {
   return (
-    <footer className="bg-gray-800 text-white py-8 mt-auto">
-      <div className="container mx-auto px-4">
-        <div className="grid md:grid-cols-3 gap-8">
-          <div>
-            <h3 className="text-xl font-bold mb-4">VIGNANA GNANA VIKASA TRUST®</h3>
-            <p className="text-gray-300 text-sm">
-              Non profit oriented Group of dedicated professionals committed to serve 
-              the cause of creating awareness in Science, Yoga and other useful knowledge streams.
+    <footer className="bg-gray-900 text-gray-300 py-12">
+      <div className="container mx-auto px-4 sm:px-6 lg:px-8">
+        <div className="grid md:grid-cols-4 gap-8 lg:gap-12">
+          <div className="md:col-span-2">
+            <h3 className="text-white font-bold text-xl mb-4">
+              maitriSpace
+            </h3>
+            <p className="text-sm leading-relaxed max-w-md text-gray-400">
+              Empowering NGOs with powerful management tools. Manage events, media, contributions, and engage with your community all in one platform.
             </p>
           </div>
-          
           <div>
-            <h4 className="font-semibold mb-4">Our Location</h4>
-            <p className="text-gray-300 text-sm">
-              Gavipuram Extension Hanumanthnagar<br />
-              Bangalore, India 560019
-            </p>
+            <h3 className="text-white font-bold text-lg mb-4">Platform</h3>
+            <ul className="space-y-2 text-sm">
+              <li>
+                <Link href="/portfolio" className="text-gray-400 hover:text-white transition-colors">
+                  Our Clients
+                </Link>
+              </li>
+              <li>
+                <Link href="/onboard" className="text-gray-400 hover:text-white transition-colors">
+                  Get Started
+                </Link>
+              </li>
+              <li>
+                <Link href="/login" className="text-gray-400 hover:text-white transition-colors">
+                  Login
+                </Link>
+              </li>
+            </ul>
           </div>
-          
           <div>
-            <h4 className="font-semibold mb-4">Contact</h4>
-            <p className="text-gray-300 text-sm">
-              Phone: +91 9141229802
-            </p>
-            <div className="mt-4">
-              <Link 
-                href="https://facebook.com" 
-                className="text-primary-400 hover:text-primary-300"
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                Facebook
-              </Link>
-            </div>
+            <h3 className="text-white font-bold text-lg mb-4">Support</h3>
+            <ul className="space-y-2 text-sm">
+              <li>
+                <Link href="/onboard" className="text-gray-400 hover:text-white transition-colors">
+                  Documentation
+                </Link>
+              </li>
+              <li>
+                <a href="mailto:support@maitrispace.com" className="text-gray-400 hover:text-white transition-colors">
+                  Contact Support
+                </a>
+              </li>
+            </ul>
           </div>
         </div>
-        
-        <div className="border-t border-gray-700 mt-8 pt-8 text-center text-gray-400 text-sm">
-          <p>&copy; {new Date().getFullYear()} Vignana Gnana Vikasa Trust®. All rights reserved.</p>
+        <div className="border-t border-gray-800 mt-12 pt-8 text-center text-sm text-gray-400">
+          <p>© {new Date().getFullYear()} maitriSpace. All rights reserved.</p>
         </div>
       </div>
     </footer>
   )
 }
-

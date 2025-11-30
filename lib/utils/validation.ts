@@ -1,12 +1,11 @@
 import { prisma } from '../db'
 import type { CreateEventInput } from '../types'
+import { canCreateEvent } from '../tenant'
 
 /**
  * Validation utilities
- * Simple validation logic for the platform
+ * Tenant-aware validation logic for the platform
  */
-
-const MAX_EVENTS_PER_YEAR = 3
 
 /**
  * Validate email format
@@ -17,20 +16,38 @@ export function isValidEmail(email: string): boolean {
 }
 
 /**
- * Check if year has reached max events limit
+ * Check if year has reached max events limit (tenant-aware)
+ * @deprecated Use canCreateEvent from lib/tenant.ts instead
+ * This function is kept for backward compatibility but should use tenant config
  */
-export async function checkEventYearLimit(year: number): Promise<{
+export async function checkEventYearLimit(
+  year: number,
+  organizationId?: string
+): Promise<{
   allowed: boolean
   currentCount: number
-  maxAllowed: number
+  maxAllowed: number | null
 }> {
-  // Count visible events for the year (simplified - no status field)
+  // If organizationId is provided, use tenant-aware check
+  if (organizationId) {
+    const limitCheck = await canCreateEvent(organizationId, year)
+    return {
+      allowed: limitCheck.allowed,
+      currentCount: limitCheck.currentCount,
+      maxAllowed: limitCheck.maxAllowed,
+    }
+  }
+
+  // Fallback: Count all events for the year (not tenant-aware - deprecated)
   const currentCount = await prisma.event.count({
     where: {
       year,
-      visible: true, // Only count visible events
+      status: { not: 'CANCELLED' },
     },
   })
+
+  // Default limit if no tenant context
+  const MAX_EVENTS_PER_YEAR = 3
 
   return {
     allowed: currentCount < MAX_EVENTS_PER_YEAR,

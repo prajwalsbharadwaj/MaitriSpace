@@ -1,20 +1,17 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { getEventAnalytics, getYearlyAnalytics } from '@/lib/services/analytics.service'
-import { getServerSession } from 'next-auth'
-import { authOptions } from '@/lib/auth'
-import { hasPermission } from '@/lib/services/access-control.service'
+import { withTenantAPI, requireAuth, requireRole } from '@/lib/api-helpers'
 import { prisma } from '@/lib/db'
 import type { ApiResponse } from '@/lib/types'
 
 /**
  * GET /api/analytics?eventId=xxx or ?year=2024
- * Get analytics for an event or year
+ * Get analytics for an event or year (tenant-aware)
  */
 export async function GET(request: NextRequest) {
-  try {
-    const session = await getServerSession(authOptions)
-
-    if (!session?.user) {
+  return withTenantAPI(request, async ({ organizationId, user }) => {
+    // Require authentication
+    if (!user) {
       return NextResponse.json<ApiResponse>(
         {
           success: false,
@@ -24,22 +21,8 @@ export async function GET(request: NextRequest) {
       )
     }
 
-    const user = await prisma.user.findUnique({
-      where: { id: session.user.id },
-    })
-
-    if (!user) {
-      return NextResponse.json<ApiResponse>(
-        {
-          success: false,
-          error: 'User not found',
-        },
-        { status: 404 }
-      )
-    }
-
-    // Check permissions (simplified - just check role)
-    if (user.role !== 'ADMIN' && user.role !== 'ORGANIZER') {
+    // Check permissions - ADMIN, ORGANIZER, or OWNER can view analytics
+    if (!requireRole(user.role, ['ADMIN', 'ORGANIZER', 'OWNER'])) {
       return NextResponse.json<ApiResponse>(
         {
           success: false,
@@ -54,7 +37,25 @@ export async function GET(request: NextRequest) {
     const year = searchParams.get('year')
 
     if (eventId) {
-      const analytics = await getEventAnalytics(eventId)
+      // Verify event belongs to tenant
+      const event = await prisma.event.findFirst({
+        where: {
+          id: eventId,
+          organizationId, // CRITICAL: Tenant isolation
+        },
+      })
+
+      if (!event) {
+        return NextResponse.json<ApiResponse>(
+          {
+            success: false,
+            error: 'Event not found or does not belong to your organization',
+          },
+          { status: 404 }
+        )
+      }
+
+      const analytics = await getEventAnalytics(eventId, organizationId)
       return NextResponse.json<ApiResponse>({
         success: true,
         data: analytics,
@@ -73,7 +74,7 @@ export async function GET(request: NextRequest) {
         )
       }
 
-      const analytics = await getYearlyAnalytics(yearNum)
+      const analytics = await getYearlyAnalytics(yearNum, organizationId)
       return NextResponse.json<ApiResponse>({
         success: true,
         data: analytics,
@@ -87,15 +88,6 @@ export async function GET(request: NextRequest) {
       },
       { status: 400 }
     )
-  } catch (error) {
-    console.error('Error fetching analytics:', error)
-    return NextResponse.json<ApiResponse>(
-      {
-        success: false,
-        error: 'Failed to fetch analytics',
-      },
-      { status: 500 }
-    )
-  }
+  })
 }
 

@@ -1,5 +1,5 @@
-// Prisma Schema for VGVT Platform
-// Simplified models for Vignana Gnana Vikasa Trust®
+// Multi-Tenant SaaS Schema for NGO Platform
+// All models are tenant-aware and isolated
 
 generator client {
   provider = "prisma-client-js"
@@ -8,106 +8,414 @@ generator client {
 datasource db {
   provider = "mysql"
   url      = env("DATABASE_URL")
-  relationMode = "prisma" // Required for PlanetScale
+  relationMode = "prisma"
 }
 
 // ============================================
-// USER MODEL
+// LICENSE & SUBSCRIPTION
+// ============================================
+
+enum LicenseTier {
+  FREE
+  BASIC
+  PROFESSIONAL
+  ENTERPRISE
+}
+
+model LicenseTierConfig {
+  id              String      @id @default(cuid())
+  tier            LicenseTier @unique
+  name            String
+  maxStorageGB    Float       @default(2.0) // Updated default
+  maxVisitors     Int?        // null = unlimited (monthly views)
+  maxEventsPerYear Int?       // null = unlimited
+  maxUsers        Int?        // null = unlimited
+  features        Json        // Feature flags as JSON
+  priceMonthly    Float?      // For future Stripe integration
+  createdAt       DateTime    @default(now())
+  updatedAt       DateTime    @updatedAt
+}
+
+// ============================================
+// ORGANIZATION (TENANT)
+// ============================================
+
+enum OrganizationType {
+  NGO_TRUST_FOUNDATION
+  SCHOOL_EDUCATIONAL
+  SPONSOR_DONOR
+  CORPORATE_CSR
+  COLLEGE_CLUB_YOUTH
+  EVENT_PARTNER
+  COMMUNITY_GROUP
+}
+
+enum SetupTemplate {
+  NGO_EVENTS_VOLUNTEERS
+  SCHOOL_INVITATIONS_GALLERY
+  SPONSOR_CSR_TRACKING
+  COLLEGE_CLUB_EVENTS
+  GENERIC_MINIMAL
+}
+
+model Organization {
+  id              String      @id @default(cuid())
+  slug            String      @unique // URL-friendly identifier
+  name            String
+  legalName       String?     // Full legal name
+  email           String?     // Contact email
+  phone           String?
+  website         String?
+  address         String?     @db.Text
+  description     String?     @db.Text
+  
+  // Organization Type & Template
+  orgType         OrganizationType?
+  selectedTemplate SetupTemplate?
+  customizations  Json?       // Custom field requests, branding, modules, etc.
+  
+  // Consultation
+  consultationRequested Boolean @default(false)
+  consultationType      String? // CALL, EMAIL, NONE
+  consultationTicketId  String? // For tracking consultation requests
+  
+  // Subscription
+  licenseTier     LicenseTier @default(FREE)
+  subscriptionId  String?     // Stripe subscription ID (future)
+  isActive        Boolean     @default(true)
+  expiresAt       DateTime?   // Subscription expiry
+  
+  // Timestamps
+  createdAt       DateTime    @default(now())
+  updatedAt       DateTime    @updatedAt
+  
+  // Relations
+  config          TenantConfig?
+  users           User[]
+  events          Event[]
+  media           Media[]
+  contributions   Contribution[]
+  schools         School[]
+  registrations   Registration[]
+  donations       Donation[]
+  volunteers      Volunteer[]
+  campaigns       FundraisingCampaign[]
+  impactReports   ImpactReport[]
+  communications  Communication[]
+  announcements   Announcement[]
+  forms           SubmissionForm[]
+  formSubmissions FormSubmission[]
+  documents       Document[]
+  eventBookmarks  EventBookmark[]
+  
+  @@index([slug])
+  @@index([isActive])
+  @@index([licenseTier])
+  @@index([orgType])
+  @@index([selectedTemplate])
+}
+
+// ============================================
+// TENANT CONFIGURATION
+// ============================================
+
+model TenantConfig {
+  id              String      @id @default(cuid())
+  organizationId  String      @unique
+  organization    Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  
+  // Branding
+  primaryColor    String      @default("#3B82F6") // Hex color
+  secondaryColor  String?     // Hex color
+  logoUrl         String?     // URL to logo image
+  faviconUrl      String?     // URL to favicon
+  
+  // Limits (null = unlimited, overrides license tier defaults)
+  maxEventsPerYear Int?       // Override license tier limit
+  maxSessionsPerEvent Int?    @default(10)
+  maxMediaPerEvent  Int?      @default(50)
+  
+  // Settings
+  autoApproveMedia Boolean    @default(false)
+  autoApproveEvents Boolean   @default(false)
+  requireEmailVerification Boolean @default(false)
+  
+  // Feature Flags
+  enableRegistrations Boolean @default(true)
+  enableVolunteers    Boolean @default(true)
+  enableSchools       Boolean @default(true)
+  enableAnalytics     Boolean @default(true)
+  enableCustomDomain  Boolean @default(false)
+  
+  // Custom Domain (future)
+  customDomain     String?
+  customDomainVerified Boolean @default(false)
+  
+  // Timestamps
+  createdAt       DateTime    @default(now())
+  updatedAt       DateTime    @updatedAt
+  
+  @@index([organizationId])
+}
+
+// ============================================
+// USER (TENANT-SCOPED)
 // ============================================
 
 enum UserRole {
-  ADMIN
-  ORGANIZER
-  CONTRIBUTOR
-  SCHOOL
+  OWNER      // Organization owner (highest)
+  ADMIN      // Full admin access
+  ORGANIZER  // Event management
+  EDITOR     // Can update events, media, announcements
+  MEMBER     // Basic access (view only)
+  CONTRIBUTOR // Can upload content
+  SCHOOL     // School account
+  PUBLIC     // No login, view-only (virtual role)
 }
 
 model User {
   id           String    @id @default(cuid())
+  email        String
   name         String
-  email        String    @unique
   passwordHash String?
+  
+  // Tenant scoping
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  
   role         UserRole  @default(CONTRIBUTOR)
-  createdAt    DateTime  @default(now())
-
+  
+  // Profile
+  phone        String?
+  avatarUrl    String?
+  bio          String?   @db.Text
+  
+  // Status
+  isActive     Boolean   @default(true)
+  emailVerified Boolean  @default(false)
+  lastLoginAt  DateTime?
+  
+  // Timestamps
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  
   // Relations
-  createdEvents    Event[]         @relation("EventCreator")
-  uploadedMedia   Media[]
-  registrations   Registration[]
-  schoolAccount   School?
-
+  createdEvents Event[]  @relation("EventCreator")
+  uploadedMedia Media[]  @relation("MediaUploader")
+  registrations Registration[]
+  contributions Contribution[] @relation("ContributionCreator")
+  volunteer      Volunteer?     @relation("VolunteerUser")
+  createdCampaigns FundraisingCampaign[] @relation("CampaignCreator")
+  createdReports ImpactReport[] @relation("ReportCreator")
+  createdCommunications Communication[] @relation("CommunicationCreator")
+  createdAnnouncements Announcement[] @relation("AnnouncementCreator")
+  createdForms SubmissionForm[] @relation("FormCreator")
+  uploadedDocuments Document[] @relation("DocumentUploader")
+  bookmarks EventBookmark[] @relation("UserBookmarks")
+  
+  @@unique([organizationId, email]) // Email unique per tenant
+  @@index([organizationId])
   @@index([email])
   @@index([role])
 }
 
 // ============================================
-// EVENT MODEL
+// EVENT (TENANT-SCOPED)
 // ============================================
+
+enum EventCategory {
+  CULTURAL
+  EDUCATION
+  SOCIAL_SERVICE
+  HEALTH
+  ENVIRONMENT
+  SPORTS
+  ARTS
+  TECHNOLOGY
+  OTHER
+}
+
+enum EventRecurrence {
+  ONCE
+  DAILY
+  WEEKLY
+  MONTHLY
+  YEARLY
+}
 
 model Event {
   id          String   @id @default(cuid())
   title       String
   description String?  @db.Text
   date        DateTime
-  year        Int      // For max 3 events per year constraint
+  year        Int      // For year-based filtering
+  location    String?
+  status      String   @default("DRAFT") // DRAFT, PUBLISHED, CANCELLED
+  
+  // Enhanced Fields
+  category    EventCategory? // Event category
+  recurrence  EventRecurrence @default(ONCE) // Recurrence pattern
+  endDate     DateTime? // For multi-day events
+  posterUrl   String? // Event poster image
+  featured    Boolean  @default(false) // Featured event
+  
+  // Tenant scoping
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  
+  // Visibility
   visible     Boolean  @default(true)
-  createdAt   DateTime @default(now())
-
-  // Relations
-  createdBy   User            @relation("EventCreator", fields: [createdById], references: [id])
+  
+  // Creator
   createdById String
+  createdBy   User     @relation("EventCreator", fields: [createdById], references: [id])
+  
+  // Timestamps
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  
+  // Relations
+  sessions    EventSession[]
   media       Media[]
   registrations Registration[]
-
-  @@index([date])
+  contributions Contribution[] @relation("ContributionEvent")
+  volunteerAssignments VolunteerAssignment[] @relation("EventVolunteers")
+  bookmarks   EventBookmark[] @relation("EventBookmarks")
+  
+  @@index([organizationId])
   @@index([year])
   @@index([visible])
-  @@index([createdById])
+  @@index([status])
 }
 
 // ============================================
-// MEDIA MODEL
+// EVENT SESSION
+// ============================================
+
+model EventSession {
+  id          String   @id @default(cuid())
+  eventId     String
+  event       Event    @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  
+  title       String
+  description String?  @db.Text
+  startTime   DateTime
+  endTime     DateTime
+  location    String?
+  capacity    Int?     // null = unlimited
+  
+  // Timestamps
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  
+  // Relations
+  registrations Registration[]
+  
+  @@index([eventId])
+}
+
+// ============================================
+// MEDIA (TENANT-SCOPED)
 // ============================================
 
 model Media {
   id         String   @id @default(cuid())
   url        String
   caption    String?
-  visible    Boolean  @default(false) // Hidden by default, requires admin approval
-  createdAt  DateTime @default(now())
-
-  // Relations
-  event      Event?   @relation(fields: [eventId], references: [id], onDelete: SetNull)
+  type       String   @default("IMAGE") // IMAGE, VIDEO, DOCUMENT
+  
+  // Tenant scoping
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  
+  // Association
   eventId    String?
-  uploadedBy User     @relation(fields: [uploadedById], references: [id])
+  event      Event?   @relation(fields: [eventId], references: [id], onDelete: SetNull)
+  
+  // Visibility
+  visible    Boolean  @default(false) // Requires approval unless auto-approve enabled
+  
+  // Uploader
   uploadedById String
-
+  uploadedBy   User   @relation("MediaUploader", fields: [uploadedById], references: [id])
+  
+  // Metadata
+  fileSize   Int?     // Bytes
+  mimeType   String?
+  
+  // Timestamps
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+  
+  @@index([organizationId])
   @@index([eventId])
   @@index([visible])
-  @@index([uploadedById])
 }
 
 // ============================================
-// SCHOOL MODEL
+// CONTRIBUTION (TENANT-SCOPED)
+// ============================================
+
+model Contribution {
+  id          String   @id @default(cuid())
+  title       String
+  content     String   @db.Text
+  author      String?  // Author name (if not a user)
+  
+  // Tenant scoping
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  
+  // Association
+  eventId     String?
+  event       Event?   @relation("ContributionEvent", fields: [eventId], references: [id], onDelete: SetNull)
+  
+  // Visibility
+  visible     Boolean  @default(true)
+  
+  // Creator (optional - can be anonymous)
+  createdById String?
+  createdBy   User?    @relation("ContributionCreator", fields: [createdById], references: [id], onDelete: SetNull)
+  
+  // Timestamps
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  
+  @@index([organizationId])
+  @@index([eventId])
+  @@index([visible])
+}
+
+// ============================================
+// SCHOOL (TENANT-SCOPED)
 // ============================================
 
 model School {
   id           String   @id @default(cuid())
   name         String
   contactEmail String?  @unique
+  contactPhone String?
+  address      String?  @db.Text
+  website      String?
+  
+  // Tenant scoping
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  
+  // Status
   approved     Boolean  @default(false)
+  
+  // Timestamps
   createdAt    DateTime @default(now())
-
-  // Relations
-  user         User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
-  userId       String?  @unique
-
+  updatedAt    DateTime @updatedAt
+  
+  @@index([organizationId])
   @@index([approved])
   @@index([name])
 }
 
 // ============================================
-// REGISTRATION MODEL
+// REGISTRATION (TENANT-SCOPED)
 // ============================================
 
 enum RegistrationStatus {
@@ -120,16 +428,503 @@ enum RegistrationStatus {
 model Registration {
   id       String            @id @default(cuid())
   status   RegistrationStatus @default(PENDING)
-  createdAt DateTime         @default(now())
-
+  
+  // Tenant scoping
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  
   // Relations
   event    Event            @relation(fields: [eventId], references: [id], onDelete: Cascade)
   eventId  String
+  
+  session  EventSession?    @relation(fields: [sessionId], references: [id], onDelete: SetNull)
+  sessionId String?
+  
   user     User             @relation(fields: [userId], references: [id], onDelete: Cascade)
   userId   String
-
-  @@unique([eventId, userId])
+  
+  // Notes
+  notes    String?          @db.Text
+  
+  // Timestamps
+  createdAt DateTime         @default(now())
+  updatedAt DateTime         @updatedAt
+  
+  @@unique([eventId, userId]) // One registration per user per event
+  @@index([organizationId])
   @@index([eventId])
   @@index([userId])
   @@index([status])
+}
+
+// ============================================
+// DONATION (TENANT-SCOPED)
+// ============================================
+
+enum DonationStatus {
+  PENDING
+  COMPLETED
+  FAILED
+  REFUNDED
+}
+
+model Donation {
+  id            String         @id @default(cuid())
+  amount        Float
+  currency      String         @default("INR")
+  status        DonationStatus @default(PENDING)
+  
+  // Donor Information
+  donorName     String?
+  donorEmail    String?
+  donorPhone    String?
+  donorAddress  String?        @db.Text
+  isAnonymous   Boolean        @default(false)
+  
+  // Payment Details
+  paymentMethod String?        // CARD, UPI, BANK_TRANSFER, etc.
+  transactionId String?        // External payment gateway transaction ID
+  receiptNumber String?        // Auto-generated receipt number
+  
+  // Tenant scoping
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  
+  // Campaign association (optional)
+  campaignId    String?
+  campaign     FundraisingCampaign? @relation(fields: [campaignId], references: [id], onDelete: SetNull)
+  
+  // Notes
+  notes         String?        @db.Text
+  
+  // Timestamps
+  createdAt     DateTime       @default(now())
+  updatedAt     DateTime       @updatedAt
+  
+  @@index([organizationId])
+  @@index([campaignId])
+  @@index([status])
+  @@index([createdAt])
+}
+
+// ============================================
+// VOLUNTEER (TENANT-SCOPED)
+// ============================================
+
+enum VolunteerStatus {
+  PENDING
+  ACTIVE
+  INACTIVE
+  ARCHIVED
+}
+
+model Volunteer {
+  id            String          @id @default(cuid())
+  name          String
+  email         String
+  phone         String?
+  address       String?          @db.Text
+  skills        String?          @db.Text // Comma-separated skills
+  availability  String?          @db.Text // Availability notes
+  
+  // Status
+  status        VolunteerStatus  @default(PENDING)
+  
+  // Tenant scoping
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  
+  // User account (optional - if volunteer has login)
+  userId        String?
+  user          User?            @relation("VolunteerUser", fields: [userId], references: [id], onDelete: SetNull)
+  
+  // Statistics
+  totalHours    Float            @default(0)
+  eventsAttended Int             @default(0)
+  
+  // Timestamps
+  createdAt     DateTime         @default(now())
+  updatedAt     DateTime         @updatedAt
+  
+  // Relations
+  assignments   VolunteerAssignment[]
+  
+  @@unique([organizationId, email])
+  @@index([organizationId])
+  @@index([status])
+  @@index([email])
+}
+
+// ============================================
+// VOLUNTEER ASSIGNMENT
+// ============================================
+
+model VolunteerAssignment {
+  id            String   @id @default(cuid())
+  volunteerId   String
+  volunteer     Volunteer @relation(fields: [volunteerId], references: [id], onDelete: Cascade)
+  
+  eventId       String?
+  event         Event?   @relation("EventVolunteers", fields: [eventId], references: [id], onDelete: Cascade)
+  
+  role          String?  // Role description
+  hours         Float?   // Hours volunteered
+  status        String   @default("ASSIGNED") // ASSIGNED, COMPLETED, CANCELLED
+  
+  // Timestamps
+  assignedAt    DateTime @default(now())
+  completedAt   DateTime?
+  
+  @@index([volunteerId])
+  @@index([eventId])
+}
+
+// ============================================
+// FUNDRAISING CAMPAIGN (TENANT-SCOPED)
+// ============================================
+
+enum CampaignStatus {
+  DRAFT
+  ACTIVE
+  PAUSED
+  COMPLETED
+  CANCELLED
+}
+
+model FundraisingCampaign {
+  id            String          @id @default(cuid())
+  title         String
+  description   String?         @db.Text
+  goalAmount    Float
+  currentAmount Float            @default(0)
+  currency      String          @default("INR")
+  
+  // Status
+  status        CampaignStatus  @default(DRAFT)
+  
+  // Dates
+  startDate     DateTime?
+  endDate       DateTime?
+  
+  // Tenant scoping
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  
+  // Creator
+  createdById   String
+  createdBy     User            @relation("CampaignCreator", fields: [createdById], references: [id])
+  
+  // Media
+  imageUrl      String?
+  
+  // Visibility
+  visible       Boolean         @default(true)
+  
+  // Timestamps
+  createdAt     DateTime        @default(now())
+  updatedAt     DateTime        @updatedAt
+  
+  // Relations
+  donations     Donation[]
+  
+  @@index([organizationId])
+  @@index([status])
+  @@index([visible])
+}
+
+// ============================================
+// IMPACT REPORT (TENANT-SCOPED)
+// ============================================
+
+model ImpactReport {
+  id            String   @id @default(cuid())
+  title         String
+  description   String?  @db.Text
+  period        String   // e.g., "2024 Q1", "2024 Annual"
+  startDate     DateTime
+  endDate       DateTime
+  
+  // Metrics (stored as JSON for flexibility)
+  metrics       Json     // { beneficiaries: 1000, events: 25, volunteers: 150, etc. }
+  
+  // Tenant scoping
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  
+  // Creator
+  createdById   String
+  createdBy     User     @relation("ReportCreator", fields: [createdById], references: [id])
+  
+  // Visibility
+  visible       Boolean  @default(true)
+  
+  // Timestamps
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+  
+  @@index([organizationId])
+  @@index([visible])
+  @@index([startDate, endDate])
+}
+
+// ============================================
+// COMMUNICATION / NEWSLETTER (TENANT-SCOPED)
+// ============================================
+
+enum CommunicationType {
+  NEWSLETTER
+  ANNOUNCEMENT
+  UPDATE
+  EVENT_REMINDER
+}
+
+enum CommunicationStatus {
+  DRAFT
+  SCHEDULED
+  SENT
+  FAILED
+}
+
+model Communication {
+  id            String              @id @default(cuid())
+  subject       String
+  content       String              @db.Text
+  type          CommunicationType   @default(ANNOUNCEMENT)
+  status        CommunicationStatus @default(DRAFT)
+  
+  // Recipients
+  recipientType String?             // ALL, VOLUNTEERS, DONORS, SPECIFIC
+  recipientIds  Json?               // Array of user/email IDs if specific
+  
+  // Scheduling
+  scheduledAt   DateTime?
+  sentAt        DateTime?
+  
+  // Tenant scoping
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  
+  // Creator
+  createdById   String
+  createdBy     User            @relation("CommunicationCreator", fields: [createdById], references: [id])
+  
+  // Statistics
+  sentCount     Int             @default(0)
+  openedCount   Int             @default(0)
+  clickedCount  Int             @default(0)
+  
+  // Timestamps
+  createdAt     DateTime        @default(now())
+  updatedAt     DateTime        @updatedAt
+  
+  @@index([organizationId])
+  @@index([status])
+  @@index([type])
+  @@index([scheduledAt])
+}
+
+// ============================================
+// ANNOUNCEMENT / NOTICE (TENANT-SCOPED)
+// ============================================
+
+enum AnnouncementPriority {
+  LOW
+  MEDIUM
+  HIGH
+  URGENT
+}
+
+model Announcement {
+  id            String              @id @default(cuid())
+  title         String
+  content       String              @db.Text // Markdown supported
+  priority      AnnouncementPriority @default(MEDIUM)
+  
+  // Visibility & Timing
+  visible       Boolean             @default(true)
+  pushToHomepage Boolean            @default(false)
+  startDate     DateTime?
+  expiryDate    DateTime?            // Auto-expiry support
+  
+  // Tenant scoping
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  
+  // Creator
+  createdById   String
+  createdBy     User            @relation("AnnouncementCreator", fields: [createdById], references: [id])
+  
+  // Timestamps
+  createdAt     DateTime        @default(now())
+  updatedAt     DateTime        @updatedAt
+  
+  @@index([organizationId])
+  @@index([visible])
+  @@index([pushToHomepage])
+  @@index([expiryDate])
+  @@index([priority])
+}
+
+// ============================================
+// SUBMISSION FORM (TENANT-SCOPED)
+// ============================================
+
+enum FormType {
+  VOLUNTEER_REGISTRATION
+  SCHOOL_INVITATION
+  CONTACT_US
+  FEEDBACK
+  CUSTOM
+}
+
+enum FormStatus {
+  DRAFT
+  ACTIVE
+  PAUSED
+  ARCHIVED
+}
+
+model SubmissionForm {
+  id            String          @id @default(cuid())
+  title         String
+  description   String?         @db.Text
+  type          FormType
+  status        FormStatus      @default(DRAFT)
+  
+  // Form Configuration (JSON for flexibility)
+  fields        Json            // Array of form field definitions
+  settings      Json            // Auto-routing, notifications, etc.
+  
+  // Tenant scoping
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  
+  // Creator
+  createdById   String
+  createdBy     User            @relation("FormCreator", fields: [createdById], references: [id])
+  
+  // Analytics
+  submissionCount Int           @default(0)
+  lastSubmissionAt DateTime?
+  
+  // Timestamps
+  createdAt     DateTime        @default(now())
+  updatedAt     DateTime        @updatedAt
+  
+  // Relations
+  submissions  FormSubmission[]
+  
+  @@index([organizationId])
+  @@index([status])
+  @@index([type])
+}
+
+// ============================================
+// FORM SUBMISSION
+// ============================================
+
+model FormSubmission {
+  id            String          @id @default(cuid())
+  formId        String
+  form          SubmissionForm  @relation(fields: [formId], references: [id], onDelete: Cascade)
+  
+  // Submission Data (JSON for flexibility)
+  data          Json            // Form field values
+  
+  // Submitter Info
+  submitterName String?
+  submitterEmail String?
+  submitterPhone String?
+  
+  // Status
+  status        String          @default("PENDING") // PENDING, REVIEWED, APPROVED, REJECTED
+  
+  // Tenant scoping
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  
+  // Timestamps
+  createdAt     DateTime        @default(now())
+  updatedAt     DateTime        @updatedAt
+  
+  @@index([organizationId])
+  @@index([formId])
+  @@index([status])
+  @@index([createdAt])
+}
+
+// ============================================
+// DOCUMENT / REPORT (TENANT-SCOPED)
+// ============================================
+
+enum DocumentType {
+  ANNUAL_REPORT
+  MEETING_MINUTES
+  PROJECT_DOCUMENTATION
+  POLICY
+  OTHER
+}
+
+model Document {
+  id            String          @id @default(cuid())
+  title         String
+  description   String?         @db.Text
+  type          DocumentType
+  fileUrl       String          // URL to PDF/document file
+  fileSize      Int?            // Bytes
+  mimeType      String?         // e.g., "application/pdf"
+  
+  // Organization
+  category      String?         // For folder-like organization
+  tags          String?         // Comma-separated tags
+  
+  // Visibility
+  visible       Boolean         @default(true)
+  isPublic      Boolean         @default(false) // Public vs internal
+  
+  // Tenant scoping
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  
+  // Uploader
+  uploadedById  String
+  uploadedBy    User            @relation("DocumentUploader", fields: [uploadedById], references: [id])
+  
+  // Timestamps
+  createdAt     DateTime        @default(now())
+  updatedAt     DateTime        @updatedAt
+  
+  @@index([organizationId])
+  @@index([type])
+  @@index([category])
+  @@index([visible])
+  @@index([isPublic])
+}
+
+// ============================================
+// EVENT BOOKMARK / LIKE
+// ============================================
+
+model EventBookmark {
+  id            String          @id @default(cuid())
+  eventId       String
+  event         Event           @relation("EventBookmarks", fields: [eventId], references: [id], onDelete: Cascade)
+  
+  // User (can be anonymous via email)
+  userId        String?
+  user          User?           @relation("UserBookmarks", fields: [userId], references: [id], onDelete: Cascade)
+  userEmail     String?         // For anonymous bookmarks
+  
+  // Tenant scoping
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  
+  // Timestamps
+  createdAt     DateTime        @default(now())
+  
+  @@unique([eventId, userId]) // One bookmark per user per event
+  @@unique([eventId, userEmail]) // One bookmark per email per event
+  @@index([organizationId])
+  @@index([eventId])
+  @@index([userId])
 }

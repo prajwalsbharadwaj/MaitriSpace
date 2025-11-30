@@ -1,30 +1,55 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { getServerSession } from 'next-auth'
-import { authOptions } from '@/lib/auth'
+import { withTenantAPI, requireAuth, requireRole } from '@/lib/api-helpers'
 import { prisma } from '@/lib/db'
-import { requireAdmin } from '@/lib/auth-helpers'
+import type { ApiResponse } from '@/lib/types'
 
 /**
  * PATCH /api/media/[id]/toggle
- * Toggle media visibility (Admin only)
+ * Toggle media visibility (Admin/Organizer/Owner only, tenant-aware)
  */
 export async function PATCH(
   request: NextRequest,
   { params }: { params: { id: string } }
 ) {
-  try {
-    await requireAdmin()
+  return withTenantAPI(request, async ({ organizationId, user }) => {
+    // Require authentication
+    if (!user) {
+      return NextResponse.json<ApiResponse>(
+        {
+          success: false,
+          error: 'Unauthorized',
+        },
+        { status: 401 }
+      )
+    }
+
+    // Check permissions - ADMIN, ORGANIZER, or OWNER can toggle media
+    if (!requireRole(user.role, ['ADMIN', 'ORGANIZER', 'OWNER'])) {
+      return NextResponse.json<ApiResponse>(
+        {
+          success: false,
+          error: 'Insufficient permissions',
+        },
+        { status: 403 }
+      )
+    }
 
     const mediaId = params.id
 
-    // Get current media
-    const media = await prisma.media.findUnique({
-      where: { id: mediaId },
+    // Get current media - verify tenant ownership
+    const media = await prisma.media.findFirst({
+      where: {
+        id: mediaId,
+        organizationId, // CRITICAL: Tenant isolation
+      },
     })
 
     if (!media) {
-      return NextResponse.json(
-        { success: false, error: 'Media not found' },
+      return NextResponse.json<ApiResponse>(
+        {
+          success: false,
+          error: 'Media not found or does not belong to your organization',
+        },
         { status: 404 }
       )
     }
@@ -54,25 +79,11 @@ export async function PATCH(
       },
     })
 
-    return NextResponse.json({
+    return NextResponse.json<ApiResponse>({
       success: true,
       data: updatedMedia,
       message: `Media ${updatedMedia.visible ? 'made visible' : 'hidden'}`,
     })
-  } catch (error: any) {
-    console.error('Error toggling media visibility:', error)
-    
-    if (error.message === 'Unauthorized' || error.message.includes('Forbidden')) {
-      return NextResponse.json(
-        { success: false, error: 'Admin access required' },
-        { status: 403 }
-      )
-    }
-
-    return NextResponse.json(
-      { success: false, error: 'Failed to update media' },
-      { status: 500 }
-    )
-  }
+  })
 }
 

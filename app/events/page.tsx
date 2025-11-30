@@ -1,10 +1,10 @@
 import Link from 'next/link'
 import { prisma } from '@/lib/db'
+import { withDatabaseErrorHandling } from '@/lib/db-error-handler'
 
 async function getEvents() {
-  try {
-    // Fetch only visible events for public page
-    const events = await prisma.event.findMany({
+  return await withDatabaseErrorHandling(
+    () => prisma.event.findMany({
       where: {
         visible: true,
       },
@@ -26,13 +26,9 @@ async function getEvents() {
       orderBy: {
         date: 'desc',
       },
-    })
-
-    return events
-  } catch (error) {
-    console.error('Error fetching events:', error)
-    return []
-  }
+    }),
+    []
+  ) || []
 }
 
 export default async function EventsPage() {
@@ -40,46 +36,55 @@ export default async function EventsPage() {
 
   return (
     <div className="container mx-auto px-4 py-12">
-      <h1 className="text-4xl font-bold mb-8">Upcoming Events</h1>
+      <div className="text-center mb-12">
+        <h1 className="text-4xl md:text-5xl font-bold mb-4">Events Across Our Platform</h1>
+        <p className="text-xl text-gray-600 max-w-2xl mx-auto">
+          Discover events from NGOs using maitriSpace. Visit individual organization pages to see their full event calendar.
+        </p>
+      </div>
       
       {events.length === 0 ? (
-        <div className="bg-gray-50 rounded-lg p-8 text-center">
-          <p className="text-gray-600 text-lg">No events scheduled at this time.</p>
-          <p className="text-gray-500 mt-2">Check back soon for upcoming events!</p>
+        <div className="bg-gray-50 rounded-xl p-12 text-center border-2 border-dashed border-gray-300">
+          <div className="text-5xl mb-4">📅</div>
+          <p className="text-gray-700 text-lg font-semibold mb-2">No events scheduled at this time</p>
+          <p className="text-gray-500">Check back soon or visit our <Link href="/portfolio" className="text-blue-600 hover:underline">client organizations</Link> to see their events.</p>
         </div>
       ) : (
         <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
           {events.map((event: any) => (
-            <div key={event.id} className="card-hover">
+            <div key={event.id} className="bg-white rounded-xl shadow-md hover:shadow-xl transition-all p-6 border border-gray-100">
               <div className="mb-4">
-                <h3 className="text-2xl font-semibold mb-2">{event.title}</h3>
-                <p className="text-gray-600 mb-4">
-                  {new Date(event.date).toLocaleDateString('en-US', {
-                    year: 'numeric',
-                    month: 'long',
-                    day: 'numeric',
-                  })}
+                <h3 className="text-xl font-bold mb-3 text-gray-900">{event.title}</h3>
+                <p className="text-gray-600 mb-4 flex items-center gap-2">
+                  <span>📅</span>
+                  <span>
+                    {new Date(event.date).toLocaleDateString('en-US', {
+                      year: 'numeric',
+                      month: 'long',
+                      day: 'numeric',
+                    })}
+                  </span>
                 </p>
               </div>
               
               {event.description && (
-                <p className="text-gray-700 mb-4 line-clamp-3">
+                <p className="text-gray-700 mb-4 line-clamp-3 leading-relaxed">
                   {event.description}
                 </p>
               )}
               
-              <div className="flex items-center justify-between text-sm text-gray-500 mb-4">
-                <span>
-                  {event._count.registrations} registration{event._count.registrations !== 1 ? 's' : ''}
+              <div className="flex items-center justify-between text-sm text-gray-500 mb-4 pt-4 border-t border-gray-100">
+                <span className="flex items-center gap-1">
+                  👥 {event._count.registrations} {event._count.registrations === 1 ? 'registration' : 'registrations'}
                 </span>
-                <span>
-                  {event._count.media} media file{event._count.media !== 1 ? 's' : ''}
+                <span className="flex items-center gap-1">
+                  📸 {event._count.media} {event._count.media === 1 ? 'photo' : 'photos'}
                 </span>
               </div>
               
               <Link
                 href={`/events/${event.id}`}
-                className="text-primary-600 hover:text-primary-700 font-medium"
+                className="text-blue-600 hover:text-blue-700 font-semibold inline-flex items-center gap-1"
               >
                 View Details →
               </Link>

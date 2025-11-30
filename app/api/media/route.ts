@@ -1,24 +1,26 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { getServerSession } from 'next-auth'
-import { authOptions } from '@/lib/auth'
+import { withTenantAPI, requireAuth, requireRole } from '@/lib/api-helpers'
 import { prisma } from '@/lib/db'
+import type { ApiResponse } from '@/lib/types'
 
 /**
  * GET /api/media
- * Get all media (filtered by visibility for public users)
+ * Get all media for the tenant (filtered by visibility for public users)
  */
 export async function GET(request: NextRequest) {
-  try {
-    const session = await getServerSession(authOptions)
+  return withTenantAPI(request, async ({ organizationId, tenantContext }) => {
     const searchParams = request.nextUrl.searchParams
     const visible = searchParams.get('visible')
     const eventId = searchParams.get('eventId')
     const year = searchParams.get('year')
 
-    const where: any = {}
+    const where: any = {
+      organizationId, // CRITICAL: Tenant isolation
+    }
 
     // Public users only see visible media
-    if (!session) {
+    const auth = await requireAuth(request)
+    if (!auth || !requireRole(auth.user.role, ['ADMIN', 'ORGANIZER', 'OWNER'])) {
       where.visible = true
     } else {
       // Authenticated users can filter by visibility
@@ -27,17 +29,33 @@ export async function GET(request: NextRequest) {
       }
     }
 
-    // Filter by event
+    // Filter by event (must belong to same tenant)
     if (eventId) {
-      where.eventId = eventId
+      // Verify event belongs to tenant
+      const event = await prisma.event.findFirst({
+        where: {
+          id: eventId,
+          organizationId,
+        },
+      })
+      if (event) {
+        where.eventId = eventId
+      } else {
+        // Event doesn't belong to tenant, return empty
+        return NextResponse.json<ApiResponse>({
+          success: true,
+          data: [],
+        })
+      }
     }
 
-    // Filter by year (through event)
+    // Filter by year (through event, tenant-scoped)
     if (year) {
       const yearNum = parseInt(year)
       if (!isNaN(yearNum)) {
         where.event = {
           year: yearNum,
+          organizationId, // Ensure event belongs to tenant
         }
       }
     }
@@ -66,16 +84,9 @@ export async function GET(request: NextRequest) {
       },
     })
 
-    return NextResponse.json({
+    return NextResponse.json<ApiResponse>({
       success: true,
       data: media,
     })
-  } catch (error) {
-    console.error('Error fetching media:', error)
-    return NextResponse.json(
-      { success: false, error: 'Failed to fetch media' },
-      { status: 500 }
-    )
-  }
+  })
 }
-

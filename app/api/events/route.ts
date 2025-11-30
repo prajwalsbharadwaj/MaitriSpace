@@ -1,38 +1,33 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { getServerSession } from 'next-auth'
-import { authOptions } from '@/lib/auth'
+import { withTenantAPI, requireAuth, requireRole } from '@/lib/api-helpers'
 import { prisma } from '@/lib/db'
-import { requireAuth } from '@/lib/auth-helpers'
+import { canCreateEvent, shouldAutoApproveEvent } from '@/lib/tenant'
+import type { ApiResponse } from '@/lib/types'
 
 /**
  * GET /api/events
- * Get all events (public - visible events only, or all for authenticated users)
+ * List events for the tenant (public or authenticated)
  */
 export async function GET(request: NextRequest) {
-  try {
-    const session = await getServerSession(authOptions)
+  return withTenantAPI(request, async ({ organizationId, tenantContext }) => {
     const searchParams = request.nextUrl.searchParams
     const year = searchParams.get('year')
-    const visible = searchParams.get('visible')
+    const visibleOnly = searchParams.get('visible') !== 'false'
 
-    const where: any = {}
-
-    // Public users only see visible events
-    if (!session) {
-      where.visible = true
-    } else {
-      // Authenticated users can filter by visible flag
-      if (visible !== null) {
-        where.visible = visible === 'true'
-      }
+    const where: any = {
+      organizationId,
     }
 
-    // Filter by year if provided
     if (year) {
-      const yearNum = parseInt(year)
-      if (!isNaN(yearNum)) {
-        where.year = yearNum
-      }
+      where.year = parseInt(year)
+    }
+
+    // Public users only see visible events
+    // Authenticated users see all events for their tenant
+    const auth = await requireAuth(request)
+    if (!auth || !requireRole(auth.user.role, ['ADMIN', 'ORGANIZER'])) {
+      where.visible = true
+      where.status = 'PUBLISHED'
     }
 
     const events = await prisma.event.findMany({
@@ -49,6 +44,7 @@ export async function GET(request: NextRequest) {
           select: {
             registrations: true,
             media: true,
+            sessions: true,
           },
         },
       },
@@ -57,97 +53,90 @@ export async function GET(request: NextRequest) {
       },
     })
 
-    return NextResponse.json({
+    return NextResponse.json<ApiResponse>({
       success: true,
       data: events,
     })
-  } catch (error) {
-    console.error('Error fetching events:', error)
-    return NextResponse.json(
-      { success: false, error: 'Failed to fetch events' },
-      { status: 500 }
-    )
-  }
+  })
 }
 
 /**
  * POST /api/events
- * Create a new event (requires authentication)
- * Validates max 3 events per year
+ * Create a new event (requires ADMIN or ORGANIZER role)
  */
 export async function POST(request: NextRequest) {
-  try {
-    const user = await requireAuth()
-    
-    // Only ADMIN and ORGANIZER can create events
-    if (user.role !== 'ADMIN' && user.role !== 'ORGANIZER') {
-      return NextResponse.json(
-        { success: false, error: 'Insufficient permissions. Only ADMIN and ORGANIZER can create events.' },
+  return withTenantAPI(request, async ({ organizationId, user }) => {
+    // Require authentication
+    if (!user) {
+      return NextResponse.json<ApiResponse>(
+        {
+          success: false,
+          error: 'Unauthorized',
+        },
+        { status: 401 }
+      )
+    }
+
+    // Check permissions
+    if (!requireRole(user.role, ['ADMIN', 'ORGANIZER', 'OWNER'])) {
+      return NextResponse.json<ApiResponse>(
+        {
+          success: false,
+          error: 'Insufficient permissions',
+        },
         { status: 403 }
       )
     }
 
     const body = await request.json()
-    const { title, description, date, visible = true } = body
+    const { title, description, date, location } = body
 
-    // Validation
-    if (!title || title.trim().length === 0) {
-      return NextResponse.json(
-        { success: false, error: 'Event title is required' },
-        { status: 400 }
-      )
-    }
-
-    if (!date) {
-      return NextResponse.json(
-        { success: false, error: 'Event date is required' },
-        { status: 400 }
-      )
-    }
-
-    const eventDate = new Date(date)
-    if (isNaN(eventDate.getTime())) {
-      return NextResponse.json(
-        { success: false, error: 'Invalid date format' },
-        { status: 400 }
-      )
-    }
-
-    const eventYear = eventDate.getFullYear()
-
-    // Check year limit: max 3 events per year
-    // Count events where visible=true OR if creating visible event, count all saved events
-    const existingEvents = await prisma.event.findMany({
-      where: {
-        year: eventYear,
-      },
-    })
-
-    // If creating a visible event, count all events (visible or not)
-    // If creating a non-visible event, only count visible events
-    const countToCheck = visible 
-      ? existingEvents.length  // Count all events if creating visible
-      : existingEvents.filter(e => e.visible).length  // Count only visible if creating non-visible
-
-    if (countToCheck >= 3) {
-      return NextResponse.json(
-        { 
-          success: false, 
-          error: `Maximum 3 events allowed per year (${eventYear}). Currently have ${countToCheck} event(s). Please archive or delete an existing event first.` 
+    // Validate input
+    if (!title || !date) {
+      return NextResponse.json<ApiResponse>(
+        {
+          success: false,
+          error: 'Title and date are required',
         },
         { status: 400 }
       )
     }
 
+    const eventDate = new Date(date)
+    const year = eventDate.getFullYear()
+
+    // Check tenant limits
+    const limitCheck = await canCreateEvent(organizationId, year)
+    if (!limitCheck.allowed) {
+      return NextResponse.json<ApiResponse>(
+        {
+          success: false,
+          error: limitCheck.reason || 'Event limit reached for this year',
+          data: {
+            currentCount: limitCheck.currentCount,
+            maxAllowed: limitCheck.maxAllowed,
+          },
+        },
+        { status: 400 }
+      )
+    }
+
+    // Determine status based on tenant config
+    const shouldAutoApprove = await shouldAutoApproveEvent(organizationId)
+    const status = shouldAutoApprove ? 'PUBLISHED' : 'DRAFT'
+
     // Create event
     const event = await prisma.event.create({
       data: {
-        title: title.trim(),
-        description: description?.trim() || null,
+        title,
+        description,
         date: eventDate,
-        year: eventYear,
-        visible: visible === true || visible === 'true',
+        year,
+        location,
+        organizationId,
         createdById: user.id,
+        status,
+        visible: shouldAutoApprove,
       },
       include: {
         createdBy: {
@@ -160,7 +149,7 @@ export async function POST(request: NextRequest) {
       },
     })
 
-    return NextResponse.json(
+    return NextResponse.json<ApiResponse>(
       {
         success: true,
         data: event,
@@ -168,19 +157,5 @@ export async function POST(request: NextRequest) {
       },
       { status: 201 }
     )
-  } catch (error: any) {
-    console.error('Error creating event:', error)
-    
-    if (error.message === 'Unauthorized') {
-      return NextResponse.json(
-        { success: false, error: 'Unauthorized' },
-        { status: 401 }
-      )
-    }
-
-    return NextResponse.json(
-      { success: false, error: 'Failed to create event' },
-      { status: 500 }
-    )
-  }
+  })
 }

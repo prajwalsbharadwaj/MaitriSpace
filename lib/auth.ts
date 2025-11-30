@@ -5,8 +5,8 @@ import bcrypt from 'bcryptjs'
 import { UserRole } from '@prisma/client'
 
 /**
- * NextAuth configuration for VGVT
- * Credential-based authentication (email + password)
+ * NextAuth configuration for maitriSpace
+ * Multi-tenant credential-based authentication (email + password)
  */
 export const authOptions: NextAuthOptions = {
   providers: [
@@ -21,13 +21,31 @@ export const authOptions: NextAuthOptions = {
           throw new Error('Email and password are required')
         }
 
-        // Find user by email
-        const user = await prisma.user.findUnique({
-          where: { email: credentials.email },
+        // Find user by email (email is unique per organization, so we search)
+        // In multi-tenant, we need to find user across all organizations
+        const user = await prisma.user.findFirst({
+          where: {
+            email: credentials.email,
+            isActive: true,
+          },
+          include: {
+            organization: {
+              select: {
+                id: true,
+                slug: true,
+                isActive: true,
+              },
+            },
+          },
         })
 
         if (!user || !user.passwordHash) {
           throw new Error('Invalid credentials')
+        }
+
+        // Check if organization is active
+        if (!user.organization.isActive) {
+          throw new Error('Organization account is inactive')
         }
 
         // Verify password
@@ -40,12 +58,13 @@ export const authOptions: NextAuthOptions = {
           throw new Error('Invalid credentials')
         }
 
-        // Return user object (will be available in session)
+        // Return user object with organization context
         return {
           id: user.id,
           email: user.email,
           name: user.name,
           role: user.role,
+          organizationId: user.organizationId,
         }
       },
     }),
@@ -56,14 +75,16 @@ export const authOptions: NextAuthOptions = {
       if (user) {
         token.id = user.id
         token.role = user.role
+        token.organizationId = (user as any).organizationId
       }
       return token
     },
     async session({ session, token }) {
-      // Add user ID and role to session
+      // Add user ID, role, and organization ID to session
       if (session.user) {
         session.user.id = token.id as string
         session.user.role = token.role as UserRole
+        session.user.organizationId = token.organizationId as string
       }
       return session
     },

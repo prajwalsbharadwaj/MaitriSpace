@@ -7,12 +7,15 @@ import { prisma } from '../db'
  */
 
 /**
- * Get analytics for a specific event
+ * Get analytics for a specific event (tenant-aware)
  */
-export async function getEventAnalytics(eventId: string) {
-  // Get event with counts
-  const event = await prisma.event.findUnique({
-    where: { id: eventId },
+export async function getEventAnalytics(eventId: string, organizationId: string) {
+  // Get event with counts - verify tenant ownership
+  const event = await prisma.event.findFirst({
+    where: {
+      id: eventId,
+      organizationId, // CRITICAL: Tenant isolation
+    },
     include: {
       _count: {
         select: {
@@ -26,11 +29,12 @@ export async function getEventAnalytics(eventId: string) {
     throw new Error('Event not found')
   }
 
-  // Get registration counts by status
+  // Get registration counts by status (tenant-scoped)
   const registrationCounts = await prisma.registration.groupBy({
     by: ['status'],
     where: {
       eventId,
+      organizationId, // CRITICAL: Tenant isolation
     },
     _count: true,
   })
@@ -54,11 +58,14 @@ export async function getEventAnalytics(eventId: string) {
 }
 
 /**
- * Get analytics for all events in a year
+ * Get analytics for all events in a year (tenant-aware)
  */
-export async function getYearlyAnalytics(year: number) {
+export async function getYearlyAnalytics(year: number, organizationId: string) {
   const events = await prisma.event.findMany({
-    where: { year },
+    where: {
+      year,
+      organizationId, // CRITICAL: Tenant isolation
+    },
     include: {
       _count: {
         select: {
@@ -69,7 +76,7 @@ export async function getYearlyAnalytics(year: number) {
   })
 
   const analytics = await Promise.all(
-    events.map(event => getEventAnalytics(event.id))
+    events.map(event => getEventAnalytics(event.id, organizationId))
   )
 
   const totals = {
@@ -89,12 +96,13 @@ export async function getYearlyAnalytics(year: number) {
 }
 
 /**
- * Get participant count for an event
+ * Get participant count for an event (tenant-aware)
  */
-export async function getParticipantCount(eventId: string) {
+export async function getParticipantCount(eventId: string, organizationId: string) {
   const registrations = await prisma.registration.count({
     where: {
       eventId,
+      organizationId, // CRITICAL: Tenant isolation
       status: {
         in: ['CONFIRMED', 'ATTENDED'],
       },
@@ -105,10 +113,10 @@ export async function getParticipantCount(eventId: string) {
 }
 
 /**
- * Get event reach (simple calculation)
+ * Get event reach (simple calculation) (tenant-aware)
  */
-export async function getEventReach(eventId: string) {
-  const analytics = await getEventAnalytics(eventId)
+export async function getEventReach(eventId: string, organizationId: string) {
+  const analytics = await getEventAnalytics(eventId, organizationId)
   return analytics.reach
 }
 
