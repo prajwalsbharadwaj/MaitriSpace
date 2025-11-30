@@ -1,0 +1,134 @@
+{
+  "albums": [
+    {
+      "id": "sciencebition-2018-19-magadi",
+      "title": "Sciencebition 2018-19 @ Magadi",
+      "year": "2018-2019",
+      "location": "Magadi",
+      "type": "Science Exhibition",
+      "externalUrl": "PLACEHOLDER_GOOGLE_PHOTOS_URL",
+      "thumbnailUrl": null,
+      "notes": "Replace PLACEHOLDER_GOOGLE_PHOTOS_URL with actual Google Photos or goo.gl link"
+    },
+    {
+      "id": "chemistry-workshop-vivekananda-2019",
+      "title": "Chemistry workshop @Vivekananda school 2019",
+      "year": "2019",
+      "location": "Vivekananda school",
+      "type": "Workshop",
+      "externalUrl": "PLACEHOLDER_GOOGLE_PHOTOS_URL",
+      "thumbnailUrl": null,
+      "notes": "Replace PLACEHOLDER_GOOGLE_PHOTOS_URL with actual Google Photos or goo.gl link"
+    },
+    {
+      "id": "sciencebition-2017",
+      "title": "Sciencebition 2017",
+      "year": "2017",
+      "location": null,
+      "type": "Science Exhibition",
+      "externalUrl": "PLACEHOLDER_GOOGLE_PHOTOS_URL",
+      "thumbnailUrl": null,
+      "notes": "Replace PLACEHOLDER_GOOGLE_PHOTOS_URL with actual Google Photos or goo.gl link"
+    },
+    {
+      "id": "acharya-high-school-gauribidanur-2016",
+      "title": "Acharya High School, Gauribidanur, 2016",
+      "year": "2016",
+      "location": "Acharya High School, Gauribidanur",
+      "type": "School Event",
+      "externalUrl": "PLACEHOLDER_GOOGLE_PHOTOS_URL",
+      "thumbnailUrl": null,
+      "notes": "Replace PLACEHOLDER_GOOGLE_PHOTOS_URL with actual Google Photos or goo.gl link"
+    },
+    {
+      "id": "summer-camp-2015",
+      "title": "Summer Camp 2015",
+      "year": "2015",
+      "location": null,
+      "type": "Camp",
+      "externalUrl": "PLACEHOLDER_GOOGLE_PHOTOS_URL",
+      "thumbnailUrl": null,
+      "notes": "Replace PLACEHOLDER_GOOGLE_PHOTOS_URL with actual Google Photos or goo.gl link"
+    },
+    {
+      "id": "sciencebition-2015",
+      "title": "Sciencebition 2015",
+      "year": "2015",
+      "location": null,
+      "type": "Science Exhibition",
+      "externalUrl": "PLACEHOLDER_GOOGLE_PHOTOS_URL",
+      "thumbnailUrl": null,
+      "notes": "Replace PLACEHOLDER_GOOGLE_PHOTOS_URL with actual Google Photos or goo.gl link"
+    },
+    {
+      "id": "government-primary-school-allenalli-2015",
+      "title": "Government Primary School, Allenalli, 2015",
+      "year": "2015",
+      "location": "Government Primary School, Allenalli",
+      "type": "School Event",
+      "externalUrl": "PLACEHOLDER_GOOGLE_PHOTOS_URL",
+      "thumbnailUrl": null,
+      "notes": "Replace PLACEHOLDER_GOOGLE_PHOTOS_URL with actual Google Photos or goo.gl link"
+    },
+    {
+      "id": "science-teachers-workshop-2015",
+      "title": "Science teacher's workshop 2015",
+      "year": "2015",
+      "location": null,
+      "type": "Workshop",
+      "externalUrl": "PLACEHOLDER_GOOGLE_PHOTOS_URL",
+      "thumbnailUrl": null,
+      "notes": "Replace PLACEHOLDER_GOOGLE_PHOTOS_URL with actual Google Photos or goo.gl link"
+    },
+    {
+      "id": "teachers-workshop-vivekananda-kgf-2014",
+      "title": "Teacher's workshop Vivekananda Vidya kendra, KGF, 2014",
+      "year": "2014",
+      "location": "Vivekananda Vidya kendra, KGF",
+      "type": "Workshop",
+      "externalUrl": "PLACEHOLDER_GOOGLE_PHOTOS_URL",
+      "thumbnailUrl": null,
+      "notes": "Replace PLACEHOLDER_GOOGLE_PHOTOS_URL with actual Google Photos or goo.gl link"
+    },
+    {
+      "id": "government-school-chandrashekarapura-2013",
+      "title": "Government school Chandrashekarapura, Tumkur Dist, 2013",
+      "year": "2013",
+      "location": "Government school Chandrashekarapura, Tumkur District",
+      "type": "School Event",
+      "externalUrl": "PLACEHOLDER_GOOGLE_PHOTOS_URL",
+      "thumbnailUrl": null,
+      "notes": "Replace PLACEHOLDER_GOOGLE_PHOTOS_URL with actual Google Photos or goo.gl link"
+    },
+    {
+      "id": "science-exhibition-krls-2012",
+      "title": "Science exhibition, KRLS, 2012",
+      "year": "2012",
+      "location": "KRLS",
+      "type": "Science Exhibition",
+      "externalUrl": "PLACEHOLDER_GOOGLE_PHOTOS_URL",
+      "thumbnailUrl": null,
+      "notes": "Replace PLACEHOLDER_GOOGLE_PHOTOS_URL with actual Google Photos or goo.gl link"
+    },
+    {
+      "id": "yoga-wellness-camp-nandi-hills-2016",
+      "title": "Yoga, Amrutaahaara, health & Wellness camp, Nandi hills, 2016",
+      "year": "2016",
+      "location": "Nandi hills",
+      "type": "Wellness Camp",
+      "externalUrl": "PLACEHOLDER_GOOGLE_PHOTOS_URL",
+      "thumbnailUrl": null,
+      "notes": "Replace PLACEHOLDER_GOOGLE_PHOTOS_URL with actual Google Photos or goo.gl link"
+    }
+  ],
+  "metadata": {
+    "totalAlbums": 12,
+    "yearRange": {
+      "oldest": "2012",
+      "newest": "2019"
+    },
+    "externalLinkStatus": "PLACEHOLDER - Needs actual URLs from Gallery page",
+    "lastUpdated": null
+  }
+}
+
