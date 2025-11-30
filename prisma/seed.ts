@@ -556,15 +556,19 @@ async function main() {
     update: {},
     create: {
       tier: LicenseTier.PROFESSIONAL,
-      name: 'Professional',
+      name: 'Growth',
       maxStorageGB: 50.0,
-      maxVisitors: null,
+      maxVisitors: 500000,
       maxEventsPerYear: null,
       maxUsers: null,
+      priceYearly: 11999,
       features: {
         customDomain: true,
         analytics: true,
         prioritySupport: true,
+        volunteerAnalytics: true,
+        pdfReports: true,
+        apiAccess: true,
       },
     },
   })
@@ -575,15 +579,19 @@ async function main() {
     create: {
       tier: LicenseTier.ENTERPRISE,
       name: 'Enterprise',
-      maxStorageGB: 500.0,
+      maxStorageGB: null, // unlimited
       maxVisitors: null,
       maxEventsPerYear: null,
       maxUsers: null,
+      priceYearly: null, // custom pricing
       features: {
         customDomain: true,
         analytics: true,
         prioritySupport: true,
         whiteLabel: true,
+        customIntegrations: true,
+        dedicatedSupport: true,
+        slaGuarantee: true,
       },
     },
   })
