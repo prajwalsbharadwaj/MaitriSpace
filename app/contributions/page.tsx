@@ -30,7 +30,7 @@ export default async function ContributionsPage() {
       <div className="text-center mb-12">
         <h1 className="text-4xl md:text-5xl font-bold mb-4">Contributions & Stories</h1>
         <p className="text-xl text-gray-600 max-w-2xl mx-auto">
-          Read articles, stories, and contributions from NGOs using maitriSpace. Discover the impact they're making in their communities.
+          Read articles, stories, and contributions from NGOs using maitriSpace. Discover the impact they&apos;re making in their communities.
         </p>
       </div>
 

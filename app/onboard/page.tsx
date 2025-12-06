@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation'
 import Link from 'next/link'
 import { motion, AnimatePresence } from 'framer-motion'
 import { StepIndicator } from '@/components/VisualGuide'
+import { pricingTiersData } from '@/lib/dummy-data'
 
 // Organization Types
 const ORG_TYPES = [
@@ -61,53 +62,8 @@ const TEMPLATES = [
   },
 ]
 
-// Pricing Tiers
-const PRICING_TIERS = [
-  {
-    tier: 'FREE',
-    name: 'Free',
-    price: 0,
-    currency: '₹',
-    period: 'year',
-    storage: '2GB',
-    views: '5,000 monthly',
-    features: ['Basic modules', 'Community support', 'Standard templates'],
-    popular: false,
-  },
-  {
-    tier: 'BASIC',
-    name: 'Starter',
-    price: 2999,
-    currency: '₹',
-    period: 'year',
-    storage: '10GB',
-    views: '50,000 monthly',
-    features: ['All standard modules', 'Email support', 'Custom branding', 'Analytics'],
-    popular: true,
-  },
-  {
-    tier: 'PROFESSIONAL',
-    name: 'Growth',
-    price: 11999,
-    currency: '₹',
-    period: 'year',
-    storage: '50GB',
-    views: '500,000 monthly',
-    features: ['Advanced modules', 'Priority support', 'Volunteer analytics', 'PDF reports', 'API access'],
-    popular: false,
-  },
-  {
-    tier: 'ENTERPRISE',
-    name: 'Enterprise',
-    price: null,
-    currency: '₹',
-    period: 'year',
-    storage: 'Unlimited',
-    views: 'Unlimited',
-    features: ['Custom integrations', 'Dedicated consultant', 'SLA guarantee', 'Custom modules', 'White-label'],
-    popular: false,
-  },
-]
+// Use pricing data from dummy-data
+const PRICING_TIERS = pricingTiersData
 
 export default function OnboardPage() {
   const router = useRouter()
@@ -144,7 +100,7 @@ export default function OnboardPage() {
     },
     
     // Step 5: License Selection
-    licenseTier: 'FREE' as LicenseTier,
+    licenseTier: 'FREE' as 'FREE' | 'BASIC' | 'PROFESSIONAL' | 'ENTERPRISE',
     
     // Step 6: Consultation
     consultationRequested: false,
@@ -176,7 +132,7 @@ export default function OnboardPage() {
         },
       }))
     } else {
-      setFormData((prev) => ({ ...prev, [field]: value }))
+    setFormData((prev) => ({ ...prev, [field]: value }))
     }
   }
 
@@ -206,23 +162,23 @@ export default function OnboardPage() {
         return true
         
       case 2:
-        if (!formData.name.trim()) {
-          setError('Organization name is required')
-          return false
-        }
-        if (!formData.slug.trim()) {
-          setError('Organization slug is required')
-          return false
-        }
-        if (!/^[a-z0-9-]+$/.test(formData.slug)) {
-          setError('Slug can only contain lowercase letters, numbers, and hyphens')
-          return false
-        }
-        if (!formData.email.trim() || !formData.email.includes('@')) {
-          setError('Valid email is required')
-          return false
-        }
-        return true
+    if (!formData.name.trim()) {
+      setError('Organization name is required')
+      return false
+    }
+    if (!formData.slug.trim()) {
+      setError('Organization slug is required')
+      return false
+    }
+    if (!/^[a-z0-9-]+$/.test(formData.slug)) {
+      setError('Slug can only contain lowercase letters, numbers, and hyphens')
+      return false
+    }
+    if (!formData.email.trim() || !formData.email.includes('@')) {
+      setError('Valid email is required')
+      return false
+    }
+    return true
         
       case 3:
         if (!formData.selectedTemplate) {
@@ -239,19 +195,19 @@ export default function OnboardPage() {
         return true
         
       case 7:
-        if (!formData.adminEmail.trim() || !formData.adminEmail.includes('@')) {
-          setError('Valid admin email is required')
-          return false
-        }
-        if (!formData.adminName.trim()) {
-          setError('Admin name is required')
-          return false
-        }
-        if (!formData.adminPassword || formData.adminPassword.length < 6) {
-          setError('Password must be at least 6 characters')
-          return false
-        }
-        return true
+    if (!formData.adminEmail.trim() || !formData.adminEmail.includes('@')) {
+      setError('Valid admin email is required')
+      return false
+    }
+    if (!formData.adminName.trim()) {
+      setError('Admin name is required')
+      return false
+    }
+    if (!formData.adminPassword || formData.adminPassword.length < 6) {
+      setError('Password must be at least 6 characters')
+      return false
+    }
+    return true
         
       default:
         return true
@@ -327,7 +283,7 @@ export default function OnboardPage() {
             Welcome to MaitriSpace
           </h1>
           <p className="text-lg text-gray-600">
-            Let's set up your organization in just a few steps
+            Let&apos;s set up your organization in just a few steps
           </p>
         </div>
 
@@ -370,7 +326,7 @@ export default function OnboardPage() {
           <form onSubmit={step === totalSteps ? handleSubmit : (e) => { e.preventDefault(); handleNext(); }}>
             <AnimatePresence mode="wait">
               {/* Step 1: Organization Type */}
-              {step === 1 && (
+            {step === 1 && (
                 <motion.div
                   key="step1"
                   initial={{ opacity: 0, x: -20 }}
@@ -428,80 +384,80 @@ export default function OnboardPage() {
                   exit={{ opacity: 0, x: 20 }}
                   className="space-y-6"
                 >
-                  <div>
+                <div>
                     <label className="block text-sm font-semibold text-gray-700 mb-2">
-                      Organization Name *
-                    </label>
-                    <input
-                      type="text"
-                      required
+                    Organization Name *
+                  </label>
+                  <input
+                    type="text"
+                    required
                       className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition"
-                      value={formData.name}
-                      onChange={(e) => handleNameChange(e.target.value)}
+                    value={formData.name}
+                    onChange={(e) => handleNameChange(e.target.value)}
                       placeholder="e.g., Green Earth Foundation"
-                    />
-                  </div>
+                  />
+                </div>
 
-                  <div>
+                <div>
                     <label className="block text-sm font-semibold text-gray-700 mb-2">
-                      URL Slug *
-                    </label>
-                    <input
-                      type="text"
-                      required
-                      pattern="[a-z0-9-]+"
+                    URL Slug *
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    pattern="[a-z0-9-]+"
                       className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition font-mono"
-                      value={formData.slug}
-                      onChange={(e) => handleInputChange('slug', e.target.value.toLowerCase())}
+                    value={formData.slug}
+                    onChange={(e) => handleInputChange('slug', e.target.value.toLowerCase())}
                       placeholder="greenearth"
-                    />
+                  />
                     <p className="text-sm text-gray-500 mt-2">
                       Your site: <span className="font-mono text-blue-600">maitriSpace.com/{formData.slug || 'your-slug'}/public</span>
-                    </p>
-                  </div>
+                  </p>
+                </div>
 
-                  <div>
+                <div>
                     <label className="block text-sm font-semibold text-gray-700 mb-2">
-                      Contact Email *
-                    </label>
-                    <input
-                      type="email"
-                      required
+                    Contact Email *
+                  </label>
+                  <input
+                    type="email"
+                    required
                       className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition"
-                      value={formData.email}
-                      onChange={(e) => handleInputChange('email', e.target.value)}
+                    value={formData.email}
+                    onChange={(e) => handleInputChange('email', e.target.value)}
                       placeholder="contact@organization.org"
-                    />
-                  </div>
+                  />
+                </div>
 
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    <div>
-                      <label className="block text-sm font-semibold text-gray-700 mb-2">
-                        Phone
-                      </label>
-                      <input
-                        type="tel"
-                        className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition"
-                        value={formData.phone}
-                        onChange={(e) => handleInputChange('phone', e.target.value)}
-                        placeholder="+91 9876543210"
-                      />
-                    </div>
-                    <div>
-                      <label className="block text-sm font-semibold text-gray-700 mb-2">
-                        Website
-                      </label>
-                      <input
-                        type="url"
-                        className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition"
-                        value={formData.website}
-                        onChange={(e) => handleInputChange('website', e.target.value)}
-                        placeholder="https://organization.org"
-                      />
-                    </div>
-                  </div>
-
                   <div>
+                      <label className="block text-sm font-semibold text-gray-700 mb-2">
+                      Phone
+                    </label>
+                    <input
+                      type="tel"
+                        className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition"
+                      value={formData.phone}
+                      onChange={(e) => handleInputChange('phone', e.target.value)}
+                        placeholder="+91 9876543210"
+                    />
+                  </div>
+                  <div>
+                      <label className="block text-sm font-semibold text-gray-700 mb-2">
+                      Website
+                    </label>
+                    <input
+                      type="url"
+                        className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition"
+                      value={formData.website}
+                      onChange={(e) => handleInputChange('website', e.target.value)}
+                        placeholder="https://organization.org"
+                    />
+                  </div>
+                </div>
+
+                <div>
                     <label className="block text-sm font-semibold text-gray-700 mb-2">
                       Address
                     </label>
@@ -516,13 +472,13 @@ export default function OnboardPage() {
 
                   <div>
                     <label className="block text-sm font-semibold text-gray-700 mb-2">
-                      Description
-                    </label>
-                    <textarea
-                      rows={4}
+                    Description
+                  </label>
+                  <textarea
+                    rows={4}
                       className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition"
-                      value={formData.description}
-                      onChange={(e) => handleInputChange('description', e.target.value)}
+                    value={formData.description}
+                    onChange={(e) => handleInputChange('description', e.target.value)}
                       placeholder="Describe your organization's mission and impact..."
                     />
                   </div>
@@ -678,9 +634,9 @@ export default function OnboardPage() {
                         value={formData.customizations.apiIntegrations}
                         onChange={(e) => handleInputChange('customizations.apiIntegrations', e.target.value)}
                         placeholder="e.g., Payment gateway, Email service, etc."
-                      />
-                    </div>
-                  </div>
+                  />
+                </div>
+              </div>
                 </motion.div>
               )}
 
@@ -694,7 +650,7 @@ export default function OnboardPage() {
                   className="space-y-6"
                 >
                   <p className="text-gray-600 mb-6 text-center">
-                    Choose the plan that fits your organization's needs. You can upgrade anytime.
+                    Choose the plan that fits your organization&apos;s needs. You can upgrade anytime.
                   </p>
                   
                   <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
@@ -871,7 +827,7 @@ export default function OnboardPage() {
                         </div>
                         <div className="flex-1">
                           <h3 className="font-bold text-lg text-gray-900 mb-1">No Thanks</h3>
-                          <p className="text-sm text-gray-600">I'll explore on my own</p>
+                          <p className="text-sm text-gray-600">I&apos;ll explore on my own</p>
                         </div>
                         {formData.consultationType === 'NONE' && (
                           <div className="w-6 h-6 bg-gray-500 rounded-full flex items-center justify-center">
@@ -896,48 +852,48 @@ export default function OnboardPage() {
                   className="space-y-6"
                 >
                   <p className="text-gray-600 mb-6">
-                    Create your administrator account. You'll use this to manage your organization.
+                    Create your administrator account. You&apos;ll use this to manage your organization.
                   </p>
                   
-                  <div>
+                <div>
                     <label className="block text-sm font-semibold text-gray-700 mb-2">
-                      Admin Email *
-                    </label>
-                    <input
-                      type="email"
-                      required
+                    Admin Email *
+                  </label>
+                  <input
+                    type="email"
+                    required
                       className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition"
-                      value={formData.adminEmail}
-                      onChange={(e) => handleInputChange('adminEmail', e.target.value)}
+                    value={formData.adminEmail}
+                    onChange={(e) => handleInputChange('adminEmail', e.target.value)}
                       placeholder="admin@organization.org"
-                    />
-                  </div>
+                  />
+                </div>
 
-                  <div>
+                <div>
                     <label className="block text-sm font-semibold text-gray-700 mb-2">
-                      Admin Name *
-                    </label>
-                    <input
-                      type="text"
-                      required
+                    Admin Name *
+                  </label>
+                  <input
+                    type="text"
+                    required
                       className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition"
-                      value={formData.adminName}
-                      onChange={(e) => handleInputChange('adminName', e.target.value)}
+                    value={formData.adminName}
+                    onChange={(e) => handleInputChange('adminName', e.target.value)}
                       placeholder="Full name"
-                    />
-                  </div>
+                  />
+                </div>
 
-                  <div>
+                <div>
                     <label className="block text-sm font-semibold text-gray-700 mb-2">
-                      Admin Password *
-                    </label>
-                    <input
-                      type="password"
-                      required
-                      minLength={6}
+                    Admin Password *
+                  </label>
+                  <input
+                    type="password"
+                    required
+                    minLength={6}
                       className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition"
-                      value={formData.adminPassword}
-                      onChange={(e) => handleInputChange('adminPassword', e.target.value)}
+                    value={formData.adminPassword}
+                    onChange={(e) => handleInputChange('adminPassword', e.target.value)}
                       placeholder="Minimum 6 characters"
                     />
                     <p className="text-sm text-gray-500 mt-2">
@@ -961,17 +917,17 @@ export default function OnboardPage() {
                   </p>
                   
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                    <div>
+                <div>
                       <label className="block text-sm font-semibold text-gray-700 mb-2">
                         Primary Brand Color
-                      </label>
+                  </label>
                       <div className="flex items-center gap-3">
-                        <input
-                          type="color"
+                  <input
+                    type="color"
                           className="w-16 h-16 rounded-lg border-2 border-gray-300 cursor-pointer"
-                          value={formData.primaryColor}
-                          onChange={(e) => handleInputChange('primaryColor', e.target.value)}
-                        />
+                    value={formData.primaryColor}
+                    onChange={(e) => handleInputChange('primaryColor', e.target.value)}
+                  />
                         <input
                           type="text"
                           className="flex-1 px-4 py-3 border border-gray-300 rounded-lg font-mono text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition"
@@ -1002,15 +958,15 @@ export default function OnboardPage() {
                         />
                       </div>
                     </div>
-                  </div>
+                </div>
 
-                  <div>
+                <div>
                     <label className="block text-sm font-semibold text-gray-700 mb-2">
                       Maximum Events Per Year
-                    </label>
-                    <input
-                      type="number"
-                      min="1"
+                  </label>
+                  <input
+                    type="number"
+                    min="1"
                       className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition"
                       value={formData.maxEventsPerYear || ''}
                       onChange={(e) => handleInputChange('maxEventsPerYear', e.target.value ? parseInt(e.target.value) : null)}
@@ -1019,49 +975,49 @@ export default function OnboardPage() {
                     <p className="text-sm text-gray-500 mt-2">
                       Set a limit on how many events can be created per year. Leave empty for unlimited (requires higher license tier).
                     </p>
-                  </div>
+                </div>
 
-                  <div className="space-y-4">
+                <div className="space-y-4">
                     <label className="flex items-start p-4 rounded-lg border border-gray-200 hover:bg-gray-50 transition-colors cursor-pointer">
-                      <input
-                        type="checkbox"
+                    <input
+                      type="checkbox"
                         className="mr-3 mt-1"
-                        checked={formData.autoApproveMedia}
-                        onChange={(e) => handleInputChange('autoApproveMedia', e.target.checked)}
-                      />
+                      checked={formData.autoApproveMedia}
+                      onChange={(e) => handleInputChange('autoApproveMedia', e.target.checked)}
+                    />
                       <div>
                         <span className="font-medium text-gray-900">Auto-approve media uploads</span>
                         <p className="text-sm text-gray-500 mt-1">Media files will be visible immediately without requiring admin approval.</p>
                       </div>
-                    </label>
+                  </label>
 
                     <label className="flex items-start p-4 rounded-lg border border-gray-200 hover:bg-gray-50 transition-colors cursor-pointer">
-                      <input
-                        type="checkbox"
+                    <input
+                      type="checkbox"
                         className="mr-3 mt-1"
-                        checked={formData.autoApproveEvents}
-                        onChange={(e) => handleInputChange('autoApproveEvents', e.target.checked)}
-                      />
+                      checked={formData.autoApproveEvents}
+                      onChange={(e) => handleInputChange('autoApproveEvents', e.target.checked)}
+                    />
                       <div>
                         <span className="font-medium text-gray-900">Auto-approve events</span>
                         <p className="text-sm text-gray-500 mt-1">Events will be published immediately without requiring admin review.</p>
                       </div>
-                    </label>
-                  </div>
+                  </label>
+                </div>
                 </motion.div>
-              )}
+            )}
             </AnimatePresence>
 
             {/* Navigation Buttons */}
             <div className="mt-8 flex justify-between items-center pt-6 border-t border-gray-200">
-              <button
-                type="button"
+                <button
+                  type="button"
                 onClick={handlePrevious}
                 disabled={step === 1}
                 className="px-6 py-3 border border-gray-300 rounded-lg text-gray-700 hover:bg-gray-50 transition disabled:opacity-50 disabled:cursor-not-allowed font-medium"
-              >
-                Previous
-              </button>
+                >
+                  Previous
+                </button>
               
               <button
                 type="submit"

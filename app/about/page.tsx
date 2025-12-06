@@ -17,7 +17,7 @@ export default function AboutPage() {
           <section className="mb-12">
             <h2 className="text-3xl font-semibold mb-4">What We Offer</h2>
             <p className="text-gray-700 leading-relaxed text-lg mb-4">
-              Our platform provides comprehensive solutions for event management, media organization, community engagement, and content sharing. Whether you're organizing a small local event or managing a large-scale initiative, maitriSpace adapts to your needs.
+              Our platform provides comprehensive solutions for event management, media organization, community engagement, and content sharing. Whether you&apos;re organizing a small local event or managing a large-scale initiative, maitriSpace adapts to your needs.
             </p>
             <ul className="list-disc list-inside text-gray-700 space-y-2 text-lg">
               <li>Streamlined event creation and management</li>
@@ -31,7 +31,7 @@ export default function AboutPage() {
           <section className="mb-12">
             <h2 className="text-3xl font-semibold mb-4">Join Our Community</h2>
             <p className="text-gray-700 leading-relaxed text-lg mb-6">
-              We're proud to support NGOs across various sectors. <Link href="/portfolio" className="text-blue-600 hover:underline font-semibold">View our clients</Link> to see the amazing organizations using maitriSpace to amplify their impact.
+              We&apos;re proud to support NGOs across various sectors. <Link href="/portfolio" className="text-blue-600 hover:underline font-semibold">View our clients</Link> to see the amazing organizations using maitriSpace to amplify their impact.
             </p>
             <div className="bg-blue-50 rounded-xl p-6 border border-blue-200">
               <p className="text-gray-700 mb-4">

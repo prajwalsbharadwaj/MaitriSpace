@@ -18,6 +18,13 @@ export async function GET(
         slug: true,
         name: true,
         isActive: true,
+        config: {
+          select: {
+            primaryColor: true,
+            secondaryColor: true,
+            logoUrl: true,
+          },
+        },
       },
     })
 
@@ -33,7 +40,16 @@ export async function GET(
 
     return NextResponse.json<ApiResponse>({
       success: true,
-      data: organization,
+      data: {
+        organizationId: organization.id,
+        organization: {
+          id: organization.id,
+          slug: organization.slug,
+          name: organization.name,
+          isActive: organization.isActive,
+        },
+        config: organization.config,
+      },
     })
   } catch (error) {
     console.error('Error fetching organization:', error)

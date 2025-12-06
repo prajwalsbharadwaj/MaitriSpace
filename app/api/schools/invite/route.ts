@@ -62,9 +62,17 @@ export async function POST(request: NextRequest) {
       )
     }
 
-    // Check if user with this email already exists
+    // Get organizationId from user
+    const organizationId = user.organizationId
+
+    // Check if user with this email already exists in this organization
     const existingUser = await prisma.user.findUnique({
-      where: { email },
+      where: { 
+        organizationId_email: {
+          organizationId,
+          email,
+        },
+      },
     })
 
     if (existingUser) {

@@ -10,7 +10,7 @@ export default function ContactPage() {
           <div className="bg-white rounded-xl shadow-md p-8 border border-gray-100">
             <h2 className="text-2xl font-semibold mb-4">General Inquiries</h2>
             <p className="text-gray-700 mb-4">
-              Have questions about maitriSpace or need help getting started? We're here to help.
+              Have questions about maitriSpace or need help getting started? We&apos;re here to help.
             </p>
             <a
               href="mailto:support@maitrispace.com"

@@ -45,6 +45,7 @@ export default function EventActions({ eventId }: EventActionsProps) {
     <div className="flex flex-col gap-2">
       <Link
         href={`/dashboard/events/${eventId}/edit`}
+        // Note: This will redirect to tenant route via /dashboard redirect
         className="text-sm text-primary-600 hover:text-primary-700"
       >
         Edit

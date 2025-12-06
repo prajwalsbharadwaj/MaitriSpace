@@ -160,7 +160,7 @@ export default async function TenantDashboardPage({ params }: PageProps) {
                 <div className="text-3xl mb-3">📸</div>
                 <h3 className="font-bold text-lg mb-2">Upload Media</h3>
                 <p className="text-sm opacity-90 leading-relaxed">
-                  Share photos and videos from your events. Build a beautiful gallery to showcase your organization's impact.
+                  Share photos and videos from your events. Build a beautiful gallery to showcase your organization&apos;s impact.
                 </p>
               </Link>
             </>
@@ -173,7 +173,7 @@ export default async function TenantDashboardPage({ params }: PageProps) {
               <div className="text-3xl mb-3">⚙️</div>
               <h3 className="font-bold text-lg mb-2">Settings</h3>
               <p className="text-sm opacity-90 leading-relaxed">
-                Customize your organization's branding, configure limits, and manage feature preferences.
+                Customize your organization&apos;s branding, configure limits, and manage feature preferences.
               </p>
             </Link>
           )}

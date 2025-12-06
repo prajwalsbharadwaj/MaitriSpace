@@ -579,7 +579,7 @@ async function main() {
     create: {
       tier: LicenseTier.ENTERPRISE,
       name: 'Enterprise',
-      maxStorageGB: null, // unlimited
+      maxStorageGB: 999999, // effectively unlimited
       maxVisitors: null,
       maxEventsPerYear: null,
       maxUsers: null,
@@ -672,7 +672,7 @@ async function main() {
     
     if (sampleData.events.length > 0) {
       const createdEvents = await prisma.event.createMany({
-        data: sampleData.events.map(event => ({
+        data: sampleData.events.map((event: any) => ({
           ...event,
           organizationId: org.id,
           createdById: admin.id,
@@ -686,7 +686,7 @@ async function main() {
       // Create sample media
       if (sampleData.media.length > 0 && events.length > 0) {
         await prisma.media.createMany({
-          data: sampleData.media.map((media, idx) => ({
+          data: sampleData.media.map((media: any, idx: number) => ({
             ...media,
             organizationId: org.id,
             eventId: events[idx % events.length]?.id,
@@ -698,7 +698,7 @@ async function main() {
       // Create sample contributions
       if (sampleData.contributions.length > 0) {
         await prisma.contribution.createMany({
-          data: sampleData.contributions.map(contrib => ({
+          data: sampleData.contributions.map((contrib: any) => ({
             ...contrib,
             organizationId: org.id,
             createdById: admin.id,

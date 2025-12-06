@@ -2,6 +2,7 @@
 // In production, implement with email service or external notification service
 
 import type { CreateNotificationInput } from '../types'
+import { NotificationType } from '../types'
 
 /**
  * Simple Notification Service
@@ -29,7 +30,7 @@ export async function createNotification(input: CreateNotificationInput) {
  * Get pending notifications
  * Simplified: Returns empty array (no database model)
  */
-export async function getPendingNotifications(limit: number = 50) {
+export async function getPendingNotifications(limit: number = 50): Promise<any[]> {
   return []
 }
 
@@ -73,27 +74,31 @@ export async function sendEmailNotification(
 export async function processNotificationQueue() {
   const pending = await getPendingNotifications(50)
   
+  // Since getPendingNotifications returns empty array, this loop won't execute
+  // But keeping the code structure for when notifications are implemented
   for (const notification of pending) {
     try {
-      if (notification.type === NotificationType.EMAIL || notification.type === NotificationType.BOTH) {
+      // Type assertion needed since pending is any[]
+      const notif = notification as any
+      if (notif.type === 'EMAIL' || notif.type === 'BOTH') {
         const success = await sendEmailNotification(
-          notification.user.email,
-          notification.subject || 'Notification',
-          notification.message
+          notif.user?.email || '',
+          notif.subject || 'Notification',
+          notif.message || ''
         )
         
         if (success) {
-          await markNotificationSent(notification.id)
+          await markNotificationSent(notif.id)
         } else {
-          await markNotificationFailed(notification.id, 'Email sending failed')
+          await markNotificationFailed(notif.id, 'Email sending failed')
         }
       } else {
         // In-app only notification
-        await markNotificationSent(notification.id)
+        await markNotificationSent(notif.id)
       }
     } catch (error) {
       await markNotificationFailed(
-        notification.id,
+        (notification as any).id,
         error instanceof Error ? error.message : 'Unknown error'
       )
     }

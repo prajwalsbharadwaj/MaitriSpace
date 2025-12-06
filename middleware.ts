@@ -1,10 +1,34 @@
 import { withAuth } from 'next-auth/middleware'
 import { NextResponse } from 'next/server'
 import type { NextRequest } from 'next/server'
-import { UserRole } from '@prisma/client'
+import { getTenantContextBySlug } from '@/lib/tenant'
+
+// Cache for tenant lookups (in-memory, resets on server restart)
+const tenantCache = new Map<string, { exists: boolean; timestamp: number }>()
+const CACHE_TTL = 5 * 60 * 1000 // 5 minutes
+
+async function validateTenantSlug(slug: string): Promise<boolean> {
+  // Check cache first
+  const cached = tenantCache.get(slug)
+  if (cached && Date.now() - cached.timestamp < CACHE_TTL) {
+    return cached.exists
+  }
+
+  // Validate tenant exists
+  try {
+    const tenantContext = await getTenantContextBySlug(slug)
+    const exists = !!tenantContext
+    tenantCache.set(slug, { exists, timestamp: Date.now() })
+    return exists
+  } catch (error) {
+    // On error, assume tenant doesn't exist
+    tenantCache.set(slug, { exists: false, timestamp: Date.now() })
+    return false
+  }
+}
 
 export default withAuth(
-  function middleware(req) {
+  async function middleware(req: NextRequest) {
     const token = req.nextauth.token
     const path = req.nextUrl.pathname
 
@@ -12,25 +36,29 @@ export default withAuth(
     const pathSegments = path.split('/').filter(Boolean)
     const tenantSlug = pathSegments[0]
     const isTenantRoute = pathSegments.length > 1 && pathSegments[1] === 'dashboard'
+    const isTenantPublicRoute = pathSegments.length > 1 && pathSegments[1] === 'public'
 
-    // Handle old /admin routes - redirect to tenant dashboard
+    // Handle old /admin routes - redirect to login
     if (path.startsWith('/admin')) {
-      if (token?.organizationId) {
-        // Try to get tenant slug from session (would need to fetch org)
-        // For now, redirect to login and let login handle redirect
-        return NextResponse.redirect(new URL('/login', req.url))
-      }
       return NextResponse.redirect(new URL('/login', req.url))
     }
 
-    // Handle old /dashboard routes - redirect to tenant dashboard
+    // Handle old /dashboard routes - redirect to login
     if (path.startsWith('/dashboard') && !isTenantRoute) {
-      if (token?.organizationId) {
-        // Redirect to tenant dashboard (would need org slug lookup)
-        // For now, redirect to login
-        return NextResponse.redirect(new URL('/login', req.url))
-      }
       return NextResponse.redirect(new URL('/login', req.url))
+    }
+
+    // Validate tenant slug for tenant routes
+    if (tenantSlug && (isTenantRoute || isTenantPublicRoute)) {
+      // Skip validation for known public routes
+      const publicRoutes = ['api', 'login', 'signup', 'onboard', 'about', 'portfolio', 'contact', 'gallery', 'events', 'contributions']
+      if (!publicRoutes.includes(tenantSlug)) {
+        const tenantExists = await validateTenantSlug(tenantSlug)
+        if (!tenantExists) {
+          // Tenant doesn't exist - redirect to 404
+          return NextResponse.rewrite(new URL('/not-found', req.url))
+        }
+      }
     }
 
     // Protect tenant dashboard routes - require authentication
@@ -40,9 +68,8 @@ export default withAuth(
       }
 
       // Verify user belongs to the tenant (organizationId matches)
-      // Note: This is a basic check - full verification happens in API routes
+      // Note: Full verification happens in API routes
       if (token.organizationId) {
-        // Allow access - API routes will verify tenant ownership
         return NextResponse.next()
       }
     }
@@ -61,6 +88,12 @@ export default withAuth(
           '/signup',
           '/onboard',
           '/',
+          '/about',
+          '/portfolio',
+          '/contact',
+          '/gallery',
+          '/events',
+          '/contributions',
         ]
 
         // Check if path is a public route
@@ -74,24 +107,8 @@ export default withAuth(
           return true // Public tenant pages
         }
 
-        // Old public routes (legacy)
-        if (
-          path.startsWith('/about') ||
-          path.startsWith('/gallery') ||
-          path.startsWith('/contributions') ||
-          path.startsWith('/contact') ||
-          path.startsWith('/events')
-        ) {
-          return true
-        }
-
         // Tenant dashboard routes require authentication
         if (pathSegments.length >= 2 && pathSegments[1] === 'dashboard') {
-          return !!token
-        }
-
-        // Old dashboard/admin routes - redirect handled above
-        if (path.startsWith('/dashboard') || path.startsWith('/admin')) {
           return !!token
         }
 
@@ -111,7 +128,7 @@ export const config = {
     '/dashboard/:path*',
     '/admin/:path*',
     '/:tenant/dashboard/:path*',
+    '/:tenant/public/:path*',
     '/api/auth/assign-role',
   ],
 }
-
