@@ -79,6 +79,7 @@ model Organization {
   consultationRequested Boolean @default(false)
   consultationType      String? // CALL, EMAIL, NONE
   consultationTicketId  String? // For tracking consultation requests
+  consultationScheduledAt DateTime? // Scheduled consultation time
   
   // Subscription
   licenseTier     LicenseTier @default(FREE)
@@ -536,7 +537,7 @@ model Volunteer {
   organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
   
   // User account (optional - if volunteer has login)
-  userId        String?
+  userId        String?         @unique
   user          User?            @relation("VolunteerUser", fields: [userId], references: [id], onDelete: SetNull)
   
   // Statistics

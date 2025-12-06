@@ -231,7 +231,7 @@ export default function TenantSettingsPage() {
                 placeholder="#3B82F6"
               />
             </div>
-            <p className="text-sm text-gray-500 mt-2">This color will be used in your organization's branding and public site.</p>
+            <p className="text-sm text-gray-500 mt-2">This color will be used in your organization&apos;s branding and public site.</p>
           </div>
 
           <div>

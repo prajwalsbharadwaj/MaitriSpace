@@ -1,6 +1,19 @@
 // TypeScript types for the platform
 
-import { UserRole, NotificationType, NotificationStatus } from '@prisma/client'
+import { UserRole } from '@prisma/client'
+
+// Notification types (not in Prisma schema yet)
+export enum NotificationType {
+  EMAIL = 'EMAIL',
+  IN_APP = 'IN_APP',
+  BOTH = 'BOTH',
+}
+
+export enum NotificationStatus {
+  PENDING = 'PENDING',
+  SENT = 'SENT',
+  FAILED = 'FAILED',
+}
 
 // ============================================
 // USER TYPES

@@ -64,7 +64,7 @@ export default function LoginPage() {
             Sign in to your organization account to manage events, media, and engage with your community.
           </p>
           <p className="mt-4 text-center text-sm text-gray-500">
-            Don't have an organization?{' '}
+            Don&apos;t have an organization?{' '}
             <Link
               href="/onboard"
               className="font-medium text-blue-600 hover:text-blue-500"

@@ -18,11 +18,14 @@ export function hasRole(userRole: UserRole | undefined, requiredRole: UserRole):
   if (!userRole) return false
 
   const roleHierarchy: Record<UserRole, number> = {
-    OWNER: 5,      // Highest privilege
-    ADMIN: 4,
-    ORGANIZER: 3,
+    OWNER: 6,      // Highest privilege
+    ADMIN: 5,
+    ORGANIZER: 4,
+    EDITOR: 3,
     CONTRIBUTOR: 2,
+    MEMBER: 1,
     SCHOOL: 1,
+    PUBLIC: 0,
   }
 
   return roleHierarchy[userRole] >= roleHierarchy[requiredRole]

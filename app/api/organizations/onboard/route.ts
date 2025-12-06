@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { prisma } from '@/lib/db'
 import bcrypt from 'bcryptjs'
-import { LicenseTier, UserRole } from '@prisma/client'
+import { LicenseTier, UserRole, OrganizationType, SetupTemplate } from '@prisma/client'
 import type { ApiResponse } from '@/lib/types'
 
 /**
@@ -73,8 +73,11 @@ export async function POST(request: NextRequest) {
     }
 
     // Check if admin email is already in use (globally)
+    // Note: Email uniqueness is per-tenant, but we check globally for admin accounts
     const existingUser = await prisma.user.findFirst({
-      where: { email: adminEmail },
+      where: { 
+        email: adminEmail,
+      },
     })
 
     if (existingUser) {
@@ -102,9 +105,9 @@ export async function POST(request: NextRequest) {
           website: website || null,
           address: address || null,
           description: description || null,
-          orgType: orgType || null,
-          selectedTemplate: selectedTemplate || null,
-          customizations: customizations || null,
+          ...(orgType && { orgType: orgType as OrganizationType }),
+          ...(selectedTemplate && { selectedTemplate: selectedTemplate as SetupTemplate }),
+          ...(customizations && { customizations }),
           consultationRequested: consultationRequested || false,
           consultationType: consultationType || null,
           licenseTier: (licenseTier as LicenseTier) || LicenseTier.FREE,

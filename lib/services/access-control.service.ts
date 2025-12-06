@@ -34,6 +34,21 @@ export enum Permission {
 
 // Role to Permissions mapping
 const ROLE_PERMISSIONS: Record<UserRole, Permission[]> = {
+  [UserRole.OWNER]: [
+    Permission.CREATE_EVENT,
+    Permission.UPDATE_EVENT,
+    Permission.DELETE_EVENT,
+    Permission.VIEW_ALL_EVENTS,
+    Permission.MANAGE_REGISTRATIONS,
+    Permission.VIEW_REGISTRATIONS,
+    Permission.ASSIGN_VOLUNTEERS,
+    Permission.VIEW_VOLUNTEERS,
+    Permission.INVITE_SCHOOLS,
+    Permission.MANAGE_SCHOOLS,
+    Permission.MANAGE_USERS,
+    Permission.VIEW_ANALYTICS,
+    Permission.MANAGE_COMMITTEE,
+  ],
   [UserRole.ADMIN]: [
     Permission.CREATE_EVENT,
     Permission.UPDATE_EVENT,
@@ -60,13 +75,23 @@ const ROLE_PERMISSIONS: Record<UserRole, Permission[]> = {
     Permission.INVITE_SCHOOLS,
     Permission.VIEW_ANALYTICS,
   ],
+  [UserRole.EDITOR]: [
+    Permission.UPDATE_EVENT,
+    Permission.VIEW_ALL_EVENTS,
+    Permission.VIEW_REGISTRATIONS,
+    Permission.VIEW_VOLUNTEERS,
+  ],
   [UserRole.CONTRIBUTOR]: [
     Permission.VIEW_REGISTRATIONS,
     Permission.VIEW_VOLUNTEERS,
   ],
+  [UserRole.MEMBER]: [
+    Permission.VIEW_REGISTRATIONS,
+  ],
   [UserRole.SCHOOL]: [
     Permission.VIEW_REGISTRATIONS,
   ],
+  [UserRole.PUBLIC]: [],
 }
 
 /**

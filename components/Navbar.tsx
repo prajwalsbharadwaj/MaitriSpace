@@ -11,30 +11,29 @@ export default async function Navbar() {
   const navItems = [
     { href: '/', label: 'Home' },
     { href: '/portfolio', label: 'Our Clients' },
-    { href: '/onboard', label: 'Get Started' },
   ]
 
   return (
     <nav className="bg-white shadow-sm border-b border-gray-100 sticky top-0 z-50 backdrop-blur-sm bg-white/95">
-      <div className="container mx-auto px-4 sm:px-6 lg:px-8">
+      <div className="container mx-auto px-4 sm:px-6 lg:px-8 max-w-7xl">
         <div className="flex justify-between items-center py-4">
-          <Link href="/" className="flex items-center space-x-3 hover:opacity-80 transition-opacity">
+          <Link href="/" className="flex items-center space-x-3 hover:opacity-80 transition-opacity flex-shrink-0">
             <Image
               src="/logos/maitriSpace-logo.png"
               alt="maitriSpace"
               width={180}
               height={60}
-              className="h-12 w-auto"
+              className="h-10 sm:h-12 w-auto"
               priority
             />
           </Link>
           
-          <div className="flex items-center space-x-1 sm:space-x-6">
+          <div className="flex items-center gap-2 sm:gap-4 lg:gap-6 flex-shrink-0">
             {navItems.map((item) => (
               <Link
                 key={item.href}
                 href={item.href}
-                className="text-gray-700 hover:text-blue-600 transition-colors px-3 py-2 rounded-md text-sm font-medium hover:bg-gray-50"
+                className="text-gray-700 hover:text-blue-600 transition-colors px-2 sm:px-3 py-2 rounded-md text-sm font-medium hover:bg-gray-50 whitespace-nowrap"
               >
                 {item.label}
               </Link>
@@ -42,25 +41,36 @@ export default async function Navbar() {
             
             {session ? (
               <>
-                <Link
-                  href={`/${(session.user as any)?.organizationId ? 'dashboard' : '/login'}`}
-                  className="text-gray-700 hover:text-blue-600 transition-colors px-3 py-2 rounded-md text-sm font-medium hover:bg-gray-50"
-                >
-                  Dashboard
-                </Link>
+                {(() => {
+                  // Get tenant slug from organizationId
+                  const orgId = (session.user as any)?.organizationId
+                  if (orgId) {
+                    // For MVP, redirect to /dashboard which will handle the redirect
+                    // This avoids a database query in the navbar
+                    return (
+                      <Link
+                        href="/dashboard"
+                        className="text-gray-700 hover:text-blue-600 transition-colors px-2 sm:px-3 py-2 rounded-md text-sm font-medium hover:bg-gray-50 whitespace-nowrap"
+                      >
+                        Dashboard
+                      </Link>
+                    )
+                  }
+                  return null
+                })()}
                 <LogoutButton />
               </>
             ) : (
               <>
                 <Link
                   href="/login"
-                  className="text-gray-700 hover:text-blue-600 transition-colors px-3 py-2 rounded-md text-sm font-medium hover:bg-gray-50"
+                  className="text-gray-700 hover:text-blue-600 transition-colors px-2 sm:px-3 py-2 rounded-md text-sm font-medium hover:bg-gray-50 whitespace-nowrap"
                 >
                   Login
                 </Link>
                 <Link
                   href="/onboard"
-                  className="bg-blue-600 text-white px-4 py-2 rounded-md text-sm font-medium hover:bg-blue-700 transition-colors shadow-sm"
+                  className="bg-blue-600 text-white px-3 sm:px-4 py-2 rounded-md text-sm font-medium hover:bg-blue-700 transition-colors shadow-sm whitespace-nowrap"
                 >
                   Get Started
                 </Link>
