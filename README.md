@@ -1,4 +1,4 @@
-# MaitriSpace - Multi-Tenant NGO/NPO SaaS Platform
+# MaitriSpace - Multi-Tenant NGO/NPOs SaaS Platform
 
 A comprehensive, modern SaaS platform designed specifically for NGOs, NPOs, schools, and community organizations to manage events, volunteers, media, and engage with their community—all in one place.
 
